@@ -111,7 +111,7 @@ Read \`${file}\` completely and follow it for the files or diff you were given.
 function copilotPrompt({ name, description, file }) {
   return `---
 description: ${yamlString(description)}
-mode: agent
+agent: agent
 ---
 
 ${MARKER_LINE}

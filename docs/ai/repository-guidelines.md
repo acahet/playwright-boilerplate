@@ -33,6 +33,7 @@ from the list. When adopting the template, extend these tables with the project'
 | **Auth reuse** | Specs reuse the storage state saved by the setup project; only login specs log in inline. |
 | **Close review gaps** | When a review (human or AI) flags a violation that the rules or hooks let through, the same change also closes the gap: tighten the matching Constitution row or section, or add a new one, and add a rule to `scripts/guideline-rules.mjs` (with a case in `unit-tests/guidelines/`) when it can be checked mechanically with near-zero false positives (existing offenders go in `KNOWN_VIOLATIONS`). If a rule only states the requirement, the next review will just flag the same thing again. |
 | **Verification** | Changed code passes `npm run type:check`, `npm run lint`, `npm run format:check`, and `npm run test:unit`, and affected specs are run before the work is called done. |
+| **CI parallelism** | Run independent checks and browser projects in parallel in `.github/workflows/ci.yml`. Only sequence work that depends on an earlier result. Disable matrix fail-fast so each check can report its result. |
 
 ### SHOULD
 
