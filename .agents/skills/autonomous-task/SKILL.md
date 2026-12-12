@@ -1,0 +1,120 @@
+---
+name: autonomous-task
+description: Mandatory state machine for any feature, test or bugfix request in this repository — search the local Graphify knowledge graph first, reuse and implement through create-page-object / refactor-spec / debug-test, close the work with static gates plus affected specs in a self-heal loop (max 5 attempts, failures compacted by the failure extractor), review with pom-reviewer, then write new artifacts back to the Graphify index. Use whenever the user asks to add a feature, write or change a test, or fix a bug and expects it finished end to end without hand-holding.
+---
+
+# Autonomous task
+
+Run these five phases in order for every feature, test or bugfix request. Follow
+`docs/ai/repository-guidelines.md` (its Constitution) in every phase; the shared hooks and
+`npm run guidelines:check` enforce it whoever wrote the code. Do not skip a phase, and do not move
+on while its exit condition is unmet.
+
+## Phase 1 — Graphify first (local lookup)
+
+Graphify is the local knowledge-graph directory `.graphify/` (index: `.graphify/manifest.json`). It
+has no CLI or server: read it with the file tools (`Glob`, `Grep`, `Read`).
+
+**Before any web search or live browser navigation**, search and read it for:
+
+- existing page objects, locators and actions that cover the page or flow;
+- API endpoints and Zod schemas for the domain;
+- test data in `src/data/`;
+- `docs/troubleshooting.md` entries matching the symptom or error text.
+
+The Claude Code `enforce-graphify-first` hook blocks `WebSearch`, `WebFetch` and Playwright MCP
+navigation until the session has read or searched `.graphify/`.
+
+If `.graphify/` is missing, or its answer is empty or stale, say so, fall back to `grep` / `glob`
+over `src/pages/`, `src/data/`, `lib/api/endpoints/` and `docs/troubleshooting.md`, and continue.
+Only then explore the live application, and only when the graph and the code cannot answer.
+
+**Exit:** you can list what exists and what is missing, and you have a reuse plan.
+
+## Phase 2 — Reuse and implement
+
+Reuse existing fixtures, page objects, helpers, constants and test data before adding any. Then pick
+the skill that fits, read its `SKILL.md` and follow it:
+
+| Situation                                           | Skill                |
+| --------------------------------------------------- | -------------------- |
+| New page or flow with no page object                | `create-page-object` |
+| Existing spec with raw locators, literals or logic  | `refactor-spec`      |
+| Failing, flaky or unexpectedly behaving test        | `debug-test`         |
+| Shared value (constant, copy, endpoint) must change | `safe-rename`        |
+
+Every Constitution rule applies: page objects only in specs, `@fixtures/base`, path aliases, data in
+`src/data/`, exactly one suite tag per test, no hard waits. Never edit the guard files
+(`.claude/scripts/**`, `.claude/settings.json`, `scripts/guideline-rules.mjs`,
+`scripts/check-guidelines.mjs`, `.husky/**`) and never loosen a schema or expected status to get green.
+
+**Exit:** the change is written and every new file follows the structure and naming rules.
+
+## Phase 3 — Closed verification and self-heal loop (max 5 attempts)
+
+Count attempts from 1. Each attempt runs both stages, in this order:
+
+1. **Static gates**, stopping at the first failure and fixing it before continuing:
+
+   ```bash
+   npm run guidelines:check
+   npm run type:check
+   npm run lint
+   npm run format:check
+   npm run test:unit
+   ```
+
+2. **Affected specs**, with the JSON reporter so failures can be compacted:
+
+   ```bash
+   PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/report.json \
+     npx playwright test <affected spec paths> --grep-invert @destructive --reporter=json
+   node scripts/harness/failure-extractor.mjs test-results/report.json
+   ```
+
+   Use the extractor output (title and tag, category, `file:line`, expected vs received or locator
+   error, ARIA snippet), not the raw report, as the input to the next step.
+
+If anything fails, follow `debug-test` with that summary: classify the failure, fix the cause in the
+right layer (locator in the page object, data in `src/data/`, setup in `lib/fixtures/`), and start the
+next attempt. Never suppress a failure: no loosened assertion, raised timeout, `test.skip` or
+`waitForTimeout`.
+
+**Exit:** all static gates and the affected specs pass in the same attempt.
+
+**After attempt 5 without a green run, stop.** Report the last extractor summary, what each attempt
+changed and your diagnosis. If the cause is an application defect or a contract mismatch, say so
+instead of bending the test. Offer `log-test-error` to record a new failure mode.
+
+## Phase 4 — Subagent review
+
+Run the `pom-reviewer` skill against the branch diff. In Claude Code, start it as the `pom-reviewer`
+subagent so the review is independent of this session; elsewhere read its `SKILL.md` and apply it
+inline. Fix every flagged violation, then repeat Phase 3. Do not call the task done while a finding
+is open.
+
+**Exit:** `pom-reviewer` reports no violations and Phase 3 is green after the fixes.
+
+## Phase 5 — Graphify write-back
+
+```bash
+node scripts/harness/graphify-sync.mjs            # JSON manifest; --markdown for a readable one
+```
+
+From `git diff --name-only HEAD` plus untracked files in `src/`, `lib/` and `docs/`, it lists the new
+and changed page objects, locators, actions, schemas, endpoints, test data and troubleshooting notes
+with their exported names, locator keys, endpoint paths, schema names and headings. When `.graphify/`
+exists it merges them into `.graphify/manifest.json` (entries keyed by file, so reruns are safe) and
+drops entries for deleted files; otherwise it says it skipped the index.
+
+Then update the matching knowledge-graph notes inside `.graphify/` for what you created: new page
+objects and locators, schemas, and any troubleshooting note you added, following the layout already
+used there.
+
+**Exit:** the manifest is shown, the index is updated (or the skip reason is reported), and the graph
+notes cover every new artifact.
+
+## Final report
+
+Keep it short: what was reused, what was added, attempts used in Phase 3, review findings fixed, and
+the Graphify write-back result (index updated or skipped, notes added).

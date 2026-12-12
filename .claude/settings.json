@@ -13,6 +13,15 @@
             "command": "node .claude/scripts/enforce-guidelines.mjs"
           }
         ]
+      },
+      {
+        "matcher": "Read|Grep|Glob|Bash|WebSearch|WebFetch|mcp__playwright__browser_(navigate|navigate_back|open)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/scripts/enforce-graphify-first.mjs"
+          }
+        ]
       }
     ],
     "PostToolUse": [

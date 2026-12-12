@@ -1,0 +1,71 @@
+// Pure helpers for the "query Graphify before external research" check in enforce-graphify-first.mjs.
+// Kept apart from the hook (which runs main() on import) so unit-tests/hooks/ can cover them.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+export const STATE_FILE = path.join(os.tmpdir(), 'playwright-agent-graphify-state.json');
+
+// Graphify is the local knowledge-graph directory `.graphify/`, read with the ordinary file tools.
+const GRAPHIFY_PATH = /(^|[\\/\s'"=])\.graphify([\\/\s'"]|$)/;
+const GRAPHIFY_FIELDS = {
+  Read: ['file_path'],
+  Grep: ['path', 'glob'],
+  Glob: ['path', 'pattern'],
+  Bash: ['command'],
+};
+
+const WEB_RESEARCH_TOOLS = new Set(['WebSearch', 'WebFetch']);
+const BROWSER_EXPLORATION = /^mcp__playwright__browser_(navigate|navigate_back|open)$/;
+
+export function isGraphifyQuery(toolName, toolInput = {}) {
+  return (GRAPHIFY_FIELDS[toolName] ?? []).some((field) =>
+    GRAPHIFY_PATH.test(String(toolInput[field] ?? ''))
+  );
+}
+
+export function isExternalExploration(toolName) {
+  return WEB_RESEARCH_TOOLS.has(toolName) || BROWSER_EXPLORATION.test(toolName);
+}
+
+export function readState(file = STATE_FILE) {
+  try {
+    const state = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return state && typeof state.sessions === 'object' && state.sessions ? state : { sessions: {} };
+  } catch {
+    return { sessions: {} };
+  }
+}
+
+export function recordGraphifyQuery(sessionId, file = STATE_FILE, now = new Date()) {
+  const state = readState(file);
+  state.sessions[sessionId] = now.toISOString();
+  fs.writeFileSync(file, JSON.stringify(state, null, 2));
+}
+
+export function hasQueriedGraphify(sessionId, file = STATE_FILE) {
+  return Boolean(readState(file).sessions[sessionId]);
+}
+
+export function graphifyBlockMessage(toolName) {
+  return (
+    `BLOCKED (Constitution violation): ${toolName} is external research and Graphify has not been ` +
+    'looked up in this session. Search and read the local Graphify knowledge graph (.graphify/) ' +
+    'first, and only go to the web or a live browser if it cannot answer the question.\n'
+  );
+}
+
+// Returns the hook exit code (0 allow, 2 block) and records the query as a side effect.
+export function evaluate(payload, file = STATE_FILE) {
+  const toolName = payload.tool_name ?? '';
+  const sessionId = payload.session_id ?? 'default';
+
+  if (isGraphifyQuery(toolName, payload.tool_input)) {
+    recordGraphifyQuery(sessionId, file);
+    return { code: 0 };
+  }
+  if (isExternalExploration(toolName) && !hasQueriedGraphify(sessionId, file)) {
+    return { code: 2, message: graphifyBlockMessage(toolName) };
+  }
+  return { code: 0 };
+}

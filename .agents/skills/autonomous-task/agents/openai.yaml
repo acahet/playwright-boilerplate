@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Autonomous Task'
+  short_description: 'Run a feature, test or bugfix through the Graphify-first state machine'
+  default_prompt: 'Use $autonomous-task to implement this request end to end.'
