@@ -33,7 +33,15 @@ jobs:
       # The remaining checks use only Node built-ins and repository files.
       - if: matrix.check == 'type:check' || matrix.check == 'lint' || matrix.check == 'format:check'
         run: npm ci
-      - run: npm run ${{ matrix.check }}
+      - if: matrix.check == 'test:unit'
+        run: |
+          export NODE_OPTIONS="--test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/unit-summary.mjs --test-reporter-destination=$GITHUB_STEP_SUMMARY"
+          npm run test:unit
+      - if: matrix.check != 'test:unit'
+        id: check
+        run: npm run ${{ matrix.check }}
+      - if: ${{ !cancelled() && steps.check.outcome != 'skipped' }}
+        run: echo "### ${{ matrix.check }} — ${{ steps.check.outcome }}" >> "$GITHUB_STEP_SUMMARY"
 
   # Runs in the official Playwright image (browsers and system deps preinstalled): the apt-based
   # `playwright install --with-deps` step on the bare runner failed on mirror DNS errors.
@@ -58,7 +66,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run test:ci -- --project=${{ matrix.browser }}
+      - run: npm run test:ci -- --project=${{ matrix.browser }} --reporter=list,html,./scripts/browser-summary.mjs
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+          SUMMARY_BROWSER: ${{ matrix.browser }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
