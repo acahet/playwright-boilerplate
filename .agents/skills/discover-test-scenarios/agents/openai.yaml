@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Discover Test Scenarios'
+  short_description: 'Find reusable entry flows and draft a reviewed test plan'
+  default_prompt: 'Use $discover-test-scenarios to plan coverage for this feature and review the scenarios before implementation.'
