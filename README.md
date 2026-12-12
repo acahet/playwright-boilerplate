@@ -46,25 +46,26 @@ example specs (session reuse, sign-out and form validation) in all three browser
 
 ## Scripts
 
-| Command                                          | What it does                                         |
-| ------------------------------------------------ | ---------------------------------------------------- |
-| `npm test`                                       | Run all tests in all browsers, except `@destructive` |
-| `npm run test:ci`                                | Like `npm test` plus `--forbid-only` (what CI runs)  |
-| `npm run test:changed` / `test:changed:main`     | Run only specs changed since `HEAD` / `main`         |
-| `npm run test:debug`                             | Run with the Playwright inspector (`--debug`)        |
-| `npm run test:smoke` / `test:regression`         | Run only the `@smoke` or `@regression` suite         |
-| `npm run test:destructive`                       | Run only the `@destructive` tests                    |
-| `npm run test:chromium` / `:firefox` / `:webkit` | Run tests in one browser                             |
-| `npm run test:headed`                            | Run tests with a visible browser                     |
-| `npm run test:ui`                                | Open Playwright UI mode                              |
-| `npm run test:list`                              | List tests without running them                      |
-| `npm run test:unit`                              | Run the `node:test` unit tests                       |
-| `npm run report`                                 | Open the last HTML report                            |
-| `npm run guidelines:check`                       | Check the mechanical repository guidelines           |
-| `npm run ai:skills:sync` / `ai:skills:check`     | Generate, or verify, the AI skill entries            |
-| `npm run type:check`                             | Type-check with `tsc`                                |
-| `npm run lint` / `lint:fix`                      | Lint with ESLint, optionally applying fixes          |
-| `npm run format` / `format:check`                | Format, or check formatting, with Prettier           |
+| Command                                          | What it does                                                          |
+| ------------------------------------------------ | --------------------------------------------------------------------- |
+| `npm test`                                       | Run all tests in all browsers, except `@destructive`                  |
+| `npm run test:ci`                                | Like `npm test` plus `--forbid-only` (what CI runs)                   |
+| `npm run test:changed` / `test:changed:main`     | Run only specs changed since `HEAD` / `main`                          |
+| `npm run test:debug`                             | Run with the Playwright inspector (`--debug`)                         |
+| `npm run test:smoke` / `test:regression`         | Run only the `@smoke` or `@regression` suite                          |
+| `npm run test:destructive`                       | Run only the `@destructive` tests                                     |
+| `npm run test:chromium` / `:firefox` / `:webkit` | Run tests in one browser                                              |
+| `npm run test:headed`                            | Run tests with a visible browser                                      |
+| `npm run test:ui`                                | Open Playwright UI mode                                               |
+| `npm run test:list`                              | List tests without running them                                       |
+| `npm run test:unit`                              | Run the `node:test` unit tests                                        |
+| `npm run report`                                 | Open the last HTML report                                             |
+| `npm run guidelines:check`                       | Check the mechanical repository guidelines                            |
+| `npm run verify:agent`                           | Fail-fast gates: guidelines, types, lint, format, unit, changed specs |
+| `npm run ai:skills:sync` / `ai:skills:check`     | Generate, or verify, the AI skill entries                             |
+| `npm run type:check`                             | Type-check with `tsc`                                                 |
+| `npm run lint` / `lint:fix`                      | Lint with ESLint, optionally applying fixes                           |
+| `npm run format` / `format:check`                | Format, or check formatting, with Prettier                            |
 
 ## Test tags
 

@@ -34,6 +34,7 @@
     "ai:skills:sync": "node scripts/sync-ai-skills.mjs",
     "ai:skills:check": "node scripts/sync-ai-skills.mjs --check",
     "guidelines:check": "node scripts/check-guidelines.mjs",
+    "verify:agent": "npm run guidelines:check && npm run type:check && npm run lint && npm run format:check && npm run test:unit && npm run test:changed",
     "playwright:image:check": "node scripts/check-playwright-image.mjs"
   },
   "lint-staged": {
