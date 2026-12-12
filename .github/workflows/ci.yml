@@ -13,20 +13,27 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        check:
+          - type:check
+          - lint
+          - guidelines:check
+          - test:unit
+          - format:check
+          - ai:skills:check
+          - playwright:image:check
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run type:check
-      - run: npm run lint
-      - run: npm run guidelines:check
-      - run: npm run test:unit
-      - run: npm run format:check
-      - run: npm run ai:skills:check
-      - run: npm run playwright:image:check
+      # The remaining checks use only Node built-ins and repository files.
+      - if: matrix.check == 'type:check' || matrix.check == 'lint' || matrix.check == 'format:check'
+        run: npm ci
+      - run: npm run ${{ matrix.check }}
 
   # Runs in the official Playwright image (browsers and system deps preinstalled): the apt-based
   # `playwright install --with-deps` step on the bare runner failed on mirror DNS errors.
