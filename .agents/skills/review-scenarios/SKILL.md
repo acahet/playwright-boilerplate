@@ -88,4 +88,12 @@ READY / NEEDS ATTENTION / BLOCKED
 Only a READY verdict lets `autonomous-task` implement the plan.
 ```
 
+## Checkpoint 1 — human sign-off (plan and oracles)
+
+A READY verdict is not approval. After the report, **stop** and show the human a concise summary:
+the scenarios, the layer and tag of each, and every `Evidence still needed` / `unknown` item. Do not
+hand the plan to `autonomous-task` until the human approves it explicitly, or the plan header already
+carries `Approved-By: human`. Record the approval by adding that line to the plan header. Skip this
+stop only when the user explicitly passed `--auto-approve` or said to skip approval.
+
 If no issues are found for a plan, state "No issues found — plan is ready for implementation."

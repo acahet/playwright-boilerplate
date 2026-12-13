@@ -15,6 +15,13 @@ on while its exit condition is unmet.
 When the request comes from a test plan in `docs/test-plans/*.md`, run `review-scenarios` first (it
 applies `ctal-ta`, `ct-mbt`, `ct-qdo` and `a11y`) and implement only plans with a READY verdict.
 
+**Checkpoint 1 — human sign-off (plan and oracles).** After `review-scenarios` returns READY, stop
+before Phase 2: present a concise summary of the scenarios, their layer and tag, and every
+`Evidence still needed` / `unknown` item, and wait for explicit human approval. Proceed only when the
+human approves in this session or the plan header already has `Approved-By: human` (add the line when
+they approve). Skip the stop only when the user explicitly passed `--auto-approve` or said to skip
+approval; say in the final report that it was skipped.
+
 Graphify is the official MCP-free CLI (`uv tool install graphifyy`, `graphify extract .`). Its graph
 lives in `graphify-out/` (`GRAPH_REPORT.md`, `graph.json`); query it with `graphify query`,
 `graphify path` or `graphify explain`, or read it with the file tools (`Glob`, `Grep`, `Read`). The
@@ -88,6 +95,11 @@ right layer (locator in the page object, data in `src/data/`, setup in `lib/fixt
 next attempt. Never suppress a failure: no loosened assertion, raised timeout, `test.skip` or
 `waitForTimeout`.
 
+**Checkpoint 2 — destructive guard.** Run `@destructive` specs only against a local or disposable
+environment (the demo server, `ENV` not pointing at a shared system). Before running them against any
+other environment, ask the human to confirm that environment and wait for a yes; unless the user
+explicitly passed `--auto-approve`, never assume it.
+
 **Exit:** all static gates and the affected specs pass in the same attempt.
 
 **After attempt 5 without a green run, stop.** Report the last extractor summary, what each attempt
@@ -123,7 +135,13 @@ used there.
 **Exit:** the manifest is shown, the index is updated (or the skip reason is reported), and the graph
 notes cover every new artifact.
 
+## Checkpoint 2 — before any PR
+
+Never push or open a PR from this workflow on your own. When the work is done, hand over to
+`pr-description-writer`, which asks for an explicit yes before it pushes or creates the PR. An
+`--auto-approve` from the user covers Checkpoint 1 and the destructive guard only if they said so.
+
 ## Final report
 
-Keep it short: what was reused, what was added, attempts used in Phase 3, review findings fixed, and
+Keep it short: whether each human checkpoint was approved or skipped, what was reused, what was added, attempts used in Phase 3, review findings fixed, and
 the Graphify write-back result (index updated or skipped, notes added).

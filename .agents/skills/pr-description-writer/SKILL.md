@@ -132,7 +132,7 @@ with no more specific instructions than that.
 8. **Show it ready to copy.** Output the description as chat text inside a `~~~markdown` fence
    (tildes, so backticks inside the description don't break the block). Don't write it to a file
    in the repository.
-9. **Offer to publish.** End by asking whether to publish it to GitHub. Only publish on an
+9. **Offer to publish (Checkpoint 2: human confirmation).** End by asking whether to publish it to GitHub. Only publish on an
    explicit yes for this branch; approval for one PR does not carry over to the next. On a yes:
    - Check `gh auth status`. If the GitHub CLI is missing or not authenticated, stop and say so.
    - Push the branch if it has no upstream or unpushed commits: `git push -u origin <branch>`.

@@ -7,6 +7,8 @@ One Markdown file per feature or flow. Review each plan with the `review-scenari
 ```md
 # <Feature> test plan
 
+Approved-By: <!-- `human` once a person has signed off the plan; `autonomous-task` waits for it -->
+
 ## Test Basis
 
 Requirements, user stories, specs or UI states this plan is derived from. Mark anything missing as `unknown`.
