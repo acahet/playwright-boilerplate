@@ -5,7 +5,7 @@ description: Opt-in bootstrap for OWASP ZAP passive security checks in this repo
 
 # Set up ZAP passive scanning
 
-Opt-in. Passive scanning only observes traffic the smoke suite already produces; it sends no attack requests. Run it only against environments the team owns.
+Opt-in. Normally started by `bootstrap-repo`, which deletes this skill afterwards; in a monorepo, apply every path below inside `e2e/`. `scripts/harness/cleanup-bootstrap.mjs --no-zap` removes everything this skill creates. Passive scanning only observes traffic the smoke suite already produces; it sends no attack requests. Run it only against environments the team owns.
 
 ## 1. Pinned config (identical locally and in CI)
 

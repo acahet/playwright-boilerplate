@@ -97,26 +97,28 @@ example specs (session reuse, sign-out and form validation) in all three browser
 
 ## Scripts
 
-| Command                                          | What it does                                                          |
-| ------------------------------------------------ | --------------------------------------------------------------------- |
-| `npm test`                                       | Run all tests in all browsers, except `@destructive`                  |
-| `npm run test:ci`                                | Like `npm test` plus `--forbid-only` (what CI runs)                   |
-| `npm run test:changed` / `test:changed:main`     | Run only specs changed since `HEAD` / `main`                          |
-| `npm run test:debug`                             | Run with the Playwright inspector (`--debug`)                         |
-| `npm run test:smoke` / `test:regression`         | Run only the `@smoke` or `@regression` suite                          |
-| `npm run test:destructive`                       | Run only the `@destructive` tests                                     |
-| `npm run test:chromium` / `:firefox` / `:webkit` | Run tests in one browser                                              |
-| `npm run test:headed`                            | Run tests with a visible browser                                      |
-| `npm run test:ui`                                | Open Playwright UI mode                                               |
-| `npm run test:list`                              | List tests without running them                                       |
-| `npm run test:unit`                              | Run the `node:test` unit tests                                        |
-| `npm run report`                                 | Open the last HTML report                                             |
-| `npm run guidelines:check`                       | Check the mechanical repository guidelines                            |
-| `npm run verify:agent`                           | Fail-fast gates: guidelines, types, lint, format, unit, changed specs |
-| `npm run ai:skills:sync` / `ai:skills:check`     | Generate, or verify, the AI skill entries                             |
-| `npm run type:check`                             | Type-check with `tsc`                                                 |
-| `npm run lint` / `lint:fix`                      | Lint with ESLint, optionally applying fixes                           |
-| `npm run format` / `format:check`                | Format, or check formatting, with Prettier                            |
+| Command                                          | What it does                                                                                                |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `npm test`                                       | Run all tests in all browsers, except `@destructive`                                                        |
+| `npm run test:ci`                                | Like `npm test` plus `--forbid-only` (what CI runs)                                                         |
+| `npm run test:changed` / `test:changed:main`     | Run only specs changed since `HEAD` / `main`                                                                |
+| `npm run test:debug`                             | Run with the Playwright inspector (`--debug`)                                                               |
+| `npm run test:smoke` / `test:regression`         | Run only the `@smoke` or `@regression` suite                                                                |
+| `npm run test:destructive`                       | Run only the `@destructive` tests                                                                           |
+| `npm run test:chromium` / `:firefox` / `:webkit` | Run tests in one browser                                                                                    |
+| `npm run test:headed`                            | Run tests with a visible browser                                                                            |
+| `npm run test:ui`                                | Open Playwright UI mode                                                                                     |
+| `npm run test:list`                              | List tests without running them                                                                             |
+| `npm run test:unit`                              | Run the `node:test` unit tests                                                                              |
+| `npm run report`                                 | Open the last HTML report                                                                                   |
+| `npm run guidelines:check`                       | Check the mechanical repository guidelines                                                                  |
+| `npm run verify:agent`                           | Fail-fast gates: guidelines, types, lint, format, unit, changed specs                                       |
+| `npm run ai:skills:sync` / `ai:skills:check`     | Generate, or verify, the AI skill entries for the enabled assistants                                        |
+| `npm run setup:cleanup`                          | Prune unused assistants, browsers and capabilities ([details](#bootstrap-a-project-keep-only-what-you-use)) |
+| `npm run browser:check`                          | Check that the browsers `playwright.config.ts` uses are installed                                           |
+| `npm run type:check`                             | Type-check with `tsc`                                                                                       |
+| `npm run lint` / `lint:fix`                      | Lint with ESLint, optionally applying fixes                                                                 |
+| `npm run format` / `format:check`                | Format, or check formatting, with Prettier                                                                  |
 
 ## Test tags
 
@@ -134,6 +136,8 @@ also gets `'@destructive'` (`{ tag: ['@regression', '@destructive'] }`).
 
 ```text
 .
+├── config/
+│   └── project-profile.json   # Enabled AI assistants (and the choices made by setup:cleanup)
 ├── lib/
 │   ├── api/            # HTTP status constants and failure classifications
 │   ├── auth/           # Storage-state paths and setup helpers
@@ -196,6 +200,63 @@ page object in `src/pages/example/`.
   to save and restore it yourself.
 - Tests that change server-side account state should use a separate account per worker.
 
+## Bootstrap a project (keep only what you use)
+
+The template carries everything: three AI assistants, three desktop browsers, UI page objects, and
+opt-in accessibility and ZAP security checks. Adopting it for one project means pruning it down.
+The `bootstrap-repo` skill does that interactively, and `npm run setup:cleanup` applies the
+result.
+
+### Topologies
+
+1. **Fresh standalone boilerplate**: you cloned this repository to start a new test project. Every
+   step runs in place.
+2. **Existing Playwright repo**: you already have a `playwright.config.*` and specs. The skill adapts
+   to your paths and fixture file and does not rewrite your tests; move code to page objects later
+   with `refactor-spec`.
+3. **Monolith / frontend monorepo**: the AI configuration (`AGENTS.md`, `CLAUDE.md`, `.claude/`,
+   `.github/`, `.agents/skills/`) stays at the root, Playwright lives in `e2e/` with its own scripts
+   and config, and `webServer` starts the application.
+
+### The `bootstrap-repo` prompt
+
+Ask your assistant to run `bootstrap-repo` (`/bootstrap-repo` in Claude Code and Copilot,
+`$bootstrap-repo` in Codex). It detects the topology, then asks, one question at a time:
+
+1. **AI assistants**: `claude`, `copilot`, `codex`, or a subset such as `claude,copilot`.
+2. **Browsers and mobile emulation**: `chromium` only, `chromium,firefox`, all desktop browsers, or
+   desktop plus mobile (`Pixel 7` runs on Chromium, `iPhone 15` on WebKit).
+3. **Capabilities**: UI page objects or API-only; accessibility (`setup-a11y` asks for your WCAG
+   target and pins `@axe-core/playwright`); passive ZAP scanning (`setup-zap-passive` pins the ZAP
+   version and image, and offers a local run and a GitHub workflow); the optional `graphify-out/`
+   knowledge graph.
+
+It then runs `setup:cleanup`, which also deletes the one-time skills `bootstrap-repo`, `setup-a11y`
+and `setup-zap-passive`, runs `npm run ai:skills:sync`, and finishes with `npm run verify:agent`.
+
+### `npm run setup:cleanup`
+
+```sh
+npm run setup:cleanup -- --agents=claude,copilot --browsers=chromium,pixel-7 --no-zap
+```
+
+| Flag                | Effect                                                                                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--agents=<list>`   | Keep `claude`, `copilot`, `codex`, or a comma-separated subset. Deletes the rest (`.claude/` and `CLAUDE.md`; `.github/prompts/` and `.github/copilot-instructions.md`; `AGENTS.md` when only `claude` is kept). |
+| `--browsers=<list>` | Keep `chromium`, `firefox`, `webkit`, `all-desktop`, `pixel-7`, `iphone-15`. Prunes `playwright.config.ts`, the CI browser matrix and the `test:<browser>` scripts.                                              |
+| `--api-only`        | No UI: removes `src/pages/`, the UI specs, the auth setup, the page fixtures and the `pom-reviewer` skill, and leaves one `api` project. Cannot be combined with `--browsers`.                                   |
+| `--no-a11y`         | Removes the axe-core wiring, the a11y config and specs, and the `a11y` skill.                                                                                                                                    |
+| `--no-zap`          | Removes `config/zap/`, `scripts/security/`, the ZAP workflow and the `ZAP_PROXY_URL` routing.                                                                                                                    |
+| `--no-graphify`     | Removes `graphify-out/`.                                                                                                                                                                                         |
+| `--dry-run`         | Lists every change without making it.                                                                                                                                                                            |
+
+The selection is stored in [`config/project-profile.json`](config/project-profile.json)
+(`aiAgents: "all"` by default). `npm run ai:skills:sync` and `ai:skills:check` read it, so they
+only generate and verify the assistants you kept; `--agents=...` overrides it for one run.
+`npm run browser:check` derives the required browsers from the `projects` in `playwright.config.ts`
+and fails with the exact `npx playwright install <engines>` command when one is missing, so every
+machine runs the same binaries. Add `--strict` to also fail on installed but unused engines.
+
 ## Continuous integration
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes to `main`, `ui-a11y` and `ui-a11y-dast`, on pull requests
@@ -221,28 +282,31 @@ and `ui-a11y` into `ui-a11y-dast`, in that order.
 Skills are step-by-step workflows that AI coding assistants can run on request. Each one is written
 once in `.agents/skills/<name>/SKILL.md` and shared by every supported assistant.
 
-| Skill                   | What it does                                                          |
-| ----------------------- | --------------------------------------------------------------------- |
-| `create-page-object`    | Builds a page object and its first spec from the live application     |
-| `pom-reviewer`          | Reviews page objects and specs against the Page Object Model rules    |
-| `refactor-spec`         | Moves raw locators and interactions from a spec into page objects     |
-| `review-branch`         | Reviews a local branch's diff, runs the checks, and reports findings  |
-| `investigate-pr`        | Gathers a GitHub PR's diff, reviews and CI status before a review     |
-| `pr-description-writer` | Drafts a PR description and flags unrelated changes in the diff       |
-| `debug-test`            | Triages a failing or flaky test and fixes the cause                   |
-| `log-test-error`        | Diagnoses a test failure and records it in `docs/troubleshooting.md`  |
-| `safe-rename`           | Changes a shared value after finding every place that uses it         |
-| `review-scenarios`      | Reviews test-plan documents for completeness and automation readiness |
-| `autonomous-task`       | Runs a feature, test or bugfix end to end through the harness below   |
-| `ctal-ta`               | Picks the test technique and depth for a function, by risk            |
-| `ct-mbt`                | Derives tests from a state or workflow model                          |
-| `ct-qdo`                | Places each test on a layer and tags it                               |
-| `a11y`                  | Checks a screen or story for accessibility barriers                   |
+| Skill                   | What it does                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `create-page-object`    | Builds a page object and its first spec from the live application                     |
+| `pom-reviewer`          | Reviews page objects and specs against the Page Object Model rules                    |
+| `refactor-spec`         | Moves raw locators and interactions from a spec into page objects                     |
+| `review-branch`         | Reviews a local branch's diff, runs the checks, and reports findings                  |
+| `investigate-pr`        | Gathers a GitHub PR's diff, reviews and CI status before a review                     |
+| `pr-description-writer` | Drafts a PR description and flags unrelated changes in the diff                       |
+| `debug-test`            | Triages a failing or flaky test and fixes the cause                                   |
+| `log-test-error`        | Diagnoses a test failure and records it in `docs/troubleshooting.md`                  |
+| `safe-rename`           | Changes a shared value after finding every place that uses it                         |
+| `review-scenarios`      | Reviews test-plan documents for completeness and automation readiness                 |
+| `autonomous-task`       | Runs a feature, test or bugfix end to end through the harness below                   |
+| `ctal-ta`               | Picks the test technique and depth for a function, by risk                            |
+| `ct-mbt`                | Derives tests from a state or workflow model                                          |
+| `ct-qdo`                | Places each test on a layer and tags it                                               |
+| `a11y`                  | Checks a screen or story for accessibility barriers                                   |
+| `bootstrap-repo`        | One-time: configures the boilerplate for a project, then removes what it does not use |
+| `setup-a11y`            | Opt-in: wires axe-core with a pinned, shared WCAG rule set                            |
+| `setup-zap-passive`     | Opt-in: pins OWASP ZAP and adds a passive-alert gate                                  |
 
 After adding or editing a skill, run `npm run ai:skills:sync`. It generates the entry points for
 each assistant: `.claude/skills/` and `.claude/agents/` for Claude Code, `.github/prompts/` for
-Copilot, and the skill list in `AGENTS.md` for Codex. Never edit those generated files
-by hand.
+Copilot, and the skill list in `AGENTS.md` for Codex. Only the assistants enabled in
+`config/project-profile.json` are generated. Never edit those generated files by hand.
 
 For Claude Code, `.claude/settings.json` also adds two hooks: one blocks edits that break
 mechanically checkable guidelines (such as XPath selectors), the other lints and formats each

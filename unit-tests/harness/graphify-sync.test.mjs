@@ -49,7 +49,9 @@ describe('extractors', () => {
     assert.deepEqual(exportedNames(source), ['LoginPage', 'User', 'login', 'userSchema']);
   });
 
-  it('reads locator keys from the real example page object', () => {
+  // The example page object is absent in API-only projects (npm run setup:cleanup -- --api-only).
+  const hasExamplePage = fs.existsSync('src/pages/example/ExampleLocators.ts');
+  it('reads locator keys from the real example page object', { skip: !hasExamplePage }, () => {
     const source = fs.readFileSync('src/pages/example/ExampleLocators.ts', 'utf8');
     assert.deepEqual(locatorKeys(source), [
       'displayName',

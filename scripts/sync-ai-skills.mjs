@@ -7,16 +7,21 @@
 //   - AGENTS.md skill index              Codex and any AGENTS.md-aware tool
 // Codex discovers .agents/skills natively, so it needs nothing generated.
 //
-// Every generated file carries GENERATED_MARKER; files without it are never touched, and generated
-// files whose skill no longer exists are deleted.
+// Only the enabled assistants are generated: `aiAgents` in config/project-profile.json (default
+// all), or `--agents=claude,copilot` for one run. Generated files of a disabled assistant count as
+// stale and are deleted. `npm run setup:cleanup` removes the rest of a disabled assistant.
 //
-//   node scripts/sync-ai-skills.mjs          write the generated files
-//   node scripts/sync-ai-skills.mjs --check  exit 1 if anything is out of date (CI)
+// Every generated file carries GENERATED_MARKER; files without it are never touched, and generated
+// files whose skill no longer exists are deleted. Verification lives in check-ai-skills.mjs.
+//
+//   node scripts/sync-ai-skills.mjs                      write the generated files
+//   node scripts/sync-ai-skills.mjs --agents=copilot     generate for a subset of assistants
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { needsAgentsMd, resolveAgents } from './ai-agents.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SKILLS_DIR = '.agents/skills';
 const CLAUDE_SKILLS_DIR = '.claude/skills';
 const CLAUDE_AGENTS_DIR = '.claude/agents';
@@ -37,18 +42,16 @@ const CLAUDE_SUBAGENTS = {
 const NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_DESCRIPTION_LENGTH = 1024;
 
-const check = process.argv.includes('--check');
-
-function readSkills() {
+function readSkills(root) {
   const dirs = fs
-    .readdirSync(path.join(ROOT, SKILLS_DIR), { withFileTypes: true })
+    .readdirSync(path.join(root, SKILLS_DIR), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
 
   return dirs.map((dir) => {
     const file = `${SKILLS_DIR}/${dir}/SKILL.md`;
-    const content = fs.readFileSync(path.join(ROOT, file), 'utf8').replaceAll('\r\n', '\n');
+    const content = fs.readFileSync(path.join(root, file), 'utf8').replaceAll('\r\n', '\n');
     const frontmatter = content.match(/^---\n([\s\S]*?)\n---\n/)?.[1];
     if (!frontmatter) throw new Error(`${file}: missing YAML frontmatter`);
 
@@ -126,8 +129,8 @@ function summary(description) {
   return description.split(/(?<=\.)\s+(?=[A-Z])/)[0];
 }
 
-function agentsMd(skills) {
-  const current = fs.readFileSync(path.join(ROOT, AGENTS_MD), 'utf8').replaceAll('\r\n', '\n');
+function agentsMd(root, skills) {
+  const current = fs.readFileSync(path.join(root, AGENTS_MD), 'utf8').replaceAll('\r\n', '\n');
   const start = current.indexOf(INDEX_START);
   const end = current.indexOf(INDEX_END);
   if (start === -1 || end === -1) {
@@ -139,35 +142,32 @@ function agentsMd(skills) {
   return `${current.slice(0, start)}${INDEX_START}\n\n${list}\n\n${current.slice(end)}`;
 }
 
-function expectedFiles(skills) {
+function expectedFiles(root, skills, agents) {
   const files = new Map();
   for (const skill of skills) {
-    files.set(`${CLAUDE_SKILLS_DIR}/${skill.name}/SKILL.md`, claudeSkill(skill));
-    files.set(`${COPILOT_PROMPTS_DIR}/${skill.name}.prompt.md`, copilotPrompt(skill));
-    if (CLAUDE_SUBAGENTS[skill.name]) {
-      files.set(`${CLAUDE_AGENTS_DIR}/${skill.name}.md`, claudeAgent(skill));
+    if (agents.includes('claude')) {
+      files.set(`${CLAUDE_SKILLS_DIR}/${skill.name}/SKILL.md`, claudeSkill(skill));
+      if (CLAUDE_SUBAGENTS[skill.name]) {
+        files.set(`${CLAUDE_AGENTS_DIR}/${skill.name}.md`, claudeAgent(skill));
+      }
+    }
+    if (agents.includes('copilot')) {
+      files.set(`${COPILOT_PROMPTS_DIR}/${skill.name}.prompt.md`, copilotPrompt(skill));
     }
   }
-  for (const name of Object.keys(CLAUDE_SUBAGENTS)) {
-    if (!skills.some((skill) => skill.name === name)) {
-      throw new Error(
-        `CLAUDE_SUBAGENTS lists "${name}", which has no ${SKILLS_DIR}/${name}/SKILL.md`
-      );
-    }
-  }
-  files.set(AGENTS_MD, agentsMd(skills));
+  if (needsAgentsMd(agents)) files.set(AGENTS_MD, agentsMd(root, skills));
   return files;
 }
 
-function existingGeneratedFiles() {
+function existingGeneratedFiles(root) {
   const found = [];
   const walk = (dir) => {
-    const abs = path.join(ROOT, dir);
+    const abs = path.join(root, dir);
     if (!fs.existsSync(abs)) return;
     for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
       const rel = `${dir}/${entry.name}`;
       if (entry.isDirectory()) walk(rel);
-      else if (fs.readFileSync(path.join(ROOT, rel), 'utf8').includes(GENERATED_MARKER)) {
+      else if (fs.readFileSync(path.join(root, rel), 'utf8').includes(GENERATED_MARKER)) {
         found.push(rel);
       }
     }
@@ -176,33 +176,36 @@ function existingGeneratedFiles() {
   return found;
 }
 
-const expected = expectedFiles(readSkills());
-const stale = existingGeneratedFiles().filter((file) => !expected.has(file));
-const outdated = [...expected].filter(([file, content]) => {
-  const abs = path.join(ROOT, file);
-  return !fs.existsSync(abs) || fs.readFileSync(abs, 'utf8').replaceAll('\r\n', '\n') !== content;
-});
+/**
+ * @returns {{ expected: Map<string, string>, outdated: [string, string][], stale: string[] }}
+ */
+export function planSync({ root = ROOT, agents }) {
+  const expected = expectedFiles(root, readSkills(root), agents);
+  const stale = existingGeneratedFiles(root).filter((file) => !expected.has(file));
+  const outdated = [...expected].filter(([file, content]) => {
+    const abs = path.join(root, file);
+    return !fs.existsSync(abs) || fs.readFileSync(abs, 'utf8').replaceAll('\r\n', '\n') !== content;
+  });
+  return { expected, outdated, stale };
+}
 
-if (check) {
-  if (outdated.length === 0 && stale.length === 0) {
-    console.log(`AI skill entry points are in sync with ${SKILLS_DIR}.`);
-    process.exit(0);
+export function applySync({ root = ROOT, outdated, stale, log = console.log }) {
+  for (const [file, content] of outdated) {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), content);
+    log(`wrote ${file}`);
   }
-  outdated.forEach(([file]) => console.error(`out of date: ${file}`));
-  stale.forEach((file) => console.error(`stale: ${file}`));
-  console.error('Run `npm run ai:skills:sync` and commit the result.');
-  process.exit(1);
+  for (const file of stale) {
+    fs.rmSync(path.join(root, file));
+    const dir = path.dirname(path.join(root, file));
+    if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
+    log(`removed ${file}`);
+  }
+  if (outdated.length === 0 && stale.length === 0) log('Nothing to update.');
 }
 
-for (const [file, content] of outdated) {
-  fs.mkdirSync(path.dirname(path.join(ROOT, file)), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, file), content);
-  console.log(`wrote ${file}`);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const agents = resolveAgents({ argv: process.argv.slice(2), root: ROOT });
+  console.log(`AI assistants: ${agents.join(', ')}`);
+  applySync({ ...planSync({ agents }) });
 }
-for (const file of stale) {
-  fs.rmSync(path.join(ROOT, file));
-  const dir = path.dirname(path.join(ROOT, file));
-  if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
-  console.log(`removed ${file}`);
-}
-if (outdated.length === 0 && stale.length === 0) console.log('Nothing to update.');
