@@ -4,7 +4,7 @@
 //   - .claude/skills/<name>/SKILL.md     Claude Code (/name)
 //   - .claude/agents/<name>.md           Claude Code subagents, for skills in CLAUDE_SUBAGENTS
 //   - .github/prompts/<name>.prompt.md   GitHub Copilot (/name)
-//   - AGENTS.md skill index              Codex, Gemini (via GEMINI.md) and any AGENTS.md-aware tool
+//   - AGENTS.md skill index              Codex and any AGENTS.md-aware tool
 // Codex discovers .agents/skills natively, so it needs nothing generated.
 //
 // Every generated file carries GENERATED_MARKER; files without it are never touched, and generated

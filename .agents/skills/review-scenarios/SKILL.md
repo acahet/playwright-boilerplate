@@ -18,6 +18,8 @@ Before approving any `docs/test-plans/*.md` for `autonomous-task`, read and appl
 
 A plan with a gap in any of these is not READY.
 
+The reference format for a finished plan is `docs/test-plans/example-order-checkout.md`.
+
 ## Oracle rules (anti-hallucination)
 
 - Mark any input the plan does not give (user, data, limit, expected result) as `unknown`. Never fill it in from general knowledge.
