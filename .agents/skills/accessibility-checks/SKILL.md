@@ -51,3 +51,21 @@ When the task is a story, add the barrier check for this surface to the acceptan
 A known limitation names the blocked task, the workaround, and the tracked fix. A supported environment is one the evidence says was used. Anything else goes under Evidence still needed.
 
 When the user asks for the statement, draft `ACCESSIBILITY.md` with only claims the evidence supports: in-scope experiences, the target, checks expected of people and coding agents, how to report a barrier without disability disclosure, a screenshot, or a recording, environments actually used, known limitations, and the owner.
+
+## Audit Existing Accessibility Tests
+
+Use this mode when the harness is adopted into a repository that already has accessibility specs, and before proposing any new `@a11y` test.
+
+1. **Inventory.** List the existing accessibility specs (specs tagged `@a11y`, importing `axe`, or named `*a11y*` / `*accessibility*`). Record what each one asserts.
+2. **Cross-reference.** Match each spec against the ingested functional specs in `docs/functional-analysis/md/` and against `graphify-out/` (`GRAPH_REPORT.md`, `graph.json`; `graphify query`), including linked frontend components. List the screens, dialogs, forms and ARIA widgets the sources describe that no spec covers. Skip a source that does not exist and say so; never invent one.
+3. **Flag axe-only specs.** A spec that relies only on `axe-core` is flagged for each of these it does not check:
+   - Desktop-only (`!project.use.isMobile`) `320px` reflow and primary CTA actionability. Never recommend this for mobile-emulated projects.
+   - Keyboard `Escape` with focus restoration, the Tab-stop budget, and the arrow-key contract of ARIA widgets.
+   - Distinct, non-generic accessible names on links, buttons, and images.
+   - Descriptive, field-specific validation error messages that include a recovery hint.
+4. **Coverage & Gap Report.** Present a concise report and stop for human sign-off. Do not edit, delete, or add specs before approval:
+
+   | Screen / flow (source) | Existing spec | axe | Reflow (desktop) | Keyboard | Names | Errors | Gap / proposed action |
+   | ---------------------- | ------------- | --- | ---------------- | -------- | ----- | ------ | --------------------- |
+
+   Under the table, list the uncovered sources and the "Evidence still needed" items (captions, screen-reader comprehension). After sign-off, upgrade the approved specs with the helpers from `setup-a11y`, keeping their existing page objects and tags.
