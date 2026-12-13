@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Set up ZAP passive scan'
+  short_description: 'Bootstrap pinned OWASP ZAP passive security checks'
+  default_prompt: 'Use $setup-zap-passive to set up ZAP passive security tests for this repository.'
