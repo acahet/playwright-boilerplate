@@ -69,11 +69,10 @@ enforce the rules: `.claude/scripts/**`, `.claude/settings.json`, `scripts/guide
 with `ALLOW_GUARD_EDITS=1` set in the environment outside the agent (for example
 `ALLOW_GUARD_EDITS=1 claude`). The agent reports the change it needs instead of working around it.
 
-## Branch variants and where to fix things
+## Where to fix things
 
-The repository ships in three stacked variants (see the "Variants" table in the README). Fix bugs and
-add shared changes on `main`, then merge `main` into `ui-a11y`, and `ui-a11y` into
-`ui-a11y-dast`. Never fix something only on an upper branch, or the variants drift apart.
+`main` is the single source of truth: fix bugs and add shared changes there. Optional capabilities
+(accessibility, passive ZAP) are added per project via the `bootstrap-repo` skill.
 
 ## Pull requests
 
