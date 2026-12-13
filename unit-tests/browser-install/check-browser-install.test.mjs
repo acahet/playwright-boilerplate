@@ -24,6 +24,16 @@ const browsers = [
 // { name: 'firefox', device: 'Desktop Firefox' },
 `;
 
+describe('extractBrowserRefs with Windows line endings', () => {
+  it('ignores comments in a CRLF config', () => {
+    assert.deepEqual(extractBrowserRefs(CONFIG.replaceAll('\n', '\r\n')), [
+      'Desktop Chrome',
+      'iPhone 15',
+      'Pixel 7',
+    ]);
+  });
+});
+
 describe('resolveRequiredEngines', () => {
   it('maps desktop and mobile emulation presets to engines, ignoring comments', () => {
     assert.deepEqual(resolveRequiredEngines(CONFIG, { devices: DEVICES }), ['chromium', 'webkit']);

@@ -289,6 +289,12 @@ Versions follow [Semantic Versioning](https://semver.org) and are driven by
 - Merging the Release PR creates the `vX.Y.Z` tag and GitHub release. Repositories bootstrapped from
   this template can read `boilerplateVersion` to know which release they started from.
 
+> **Optional `RELEASE_PLEASE_TOKEN` secret.** Pull requests opened with the default `GITHUB_TOKEN`
+> do not trigger other workflows, so CI checks would not run on the Release PR. Add a fine-grained
+> personal access token as the `RELEASE_PLEASE_TOKEN` repository secret (`Contents: Read & write`,
+> `Pull requests: Read & write`) to fix that. Without it, the workflow falls back to
+> `GITHUB_TOKEN` and still works, but the Release PR gets no automatic checks.
+
 The release workflow authenticates with the `RELEASE_PLEASE_TOKEN` secret (a 90-day PAT) so CI runs on
 Release PRs. [`token-rotation-reminder.yml`](.github/workflows/token-rotation-reminder.yml) opens a
 `token-rotation` issue 14 days before it expires; rotate the secret and close the issue.
