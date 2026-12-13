@@ -1,11 +1,11 @@
 ---
-name: ct-mbt
-description: Derive tests from a behavior model. Use when the user runs /ct-mbt or $ct-mbt, or asks for model-based tests, a state model, a workflow model, or tests generated from a diagram.
+name: state-transitions
+description: Derive tests from a behavior model (state or workflow), following ISTQB Certified Tester – Model-Based Testing (CT-MBT) and CTAL-TA State Transition Testing. Use when the user runs /state-transitions or $state-transitions, or asks for model-based tests, a state model, a workflow model, or tests generated from a diagram.
 ---
 
 # Model-based tests
 
-Source practice: CT-MBT v1.1 (2024-02-23). For a field, a rule, or CRUD with no lifecycle, use `ctal-ta` instead.
+Source practice: **ISTQB Certified Tester – Model-Based Testing (CT-MBT)** v1.1 (2024-02-23) and **CTAL-TA State Transition Testing**. For a field, a rule, or CRUD with no lifecycle, use `boundary-and-risk-analysis` instead.
 
 1. Name one test objective. One objective, one model.
 2. Draw a workflow (activities and decisions) or a state model (states, transitions, guards). Use Mermaid or an explicit list. Model the behavior, not the code and not the screen layout.

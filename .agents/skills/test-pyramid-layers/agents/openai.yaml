@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Test Pyramid Layers'
+  short_description: 'ISTQB CT-QDO: Place each test on the right layer and CI stage'
+  default_prompt: 'Use $test-pyramid-layers to decide where these tests should run.'

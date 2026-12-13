@@ -1,6 +1,6 @@
 # Order checkout test plan (worked example)
 
-Reference format for the test-design pipeline (`ctal-ta` → `ct-mbt` → `a11y` → `ct-qdo`, gated by
+Reference format for the test-design pipeline (`boundary-and-risk-analysis` → `state-transitions` → `accessibility-checks` → `test-pyramid-layers`, gated by
 `review-scenarios`). The feature is fictional: the test basis below is the only source of truth, and
 anything it does not say is `unknown`.
 
@@ -27,14 +27,14 @@ Unknown inputs: test user and credentials `unknown`; payment sandbox `unknown`; 
 | TB-4 | Testable (exact wording stated)                                                      |
 | TB-5 | Testable (exact wording stated)                                                      |
 
-## Risk and technique (`ctal-ta`)
+## Risk and technique (`boundary-and-risk-analysis`)
 
-| Item                   | Who is harmed and how                        | Depth | Technique |
-| ---------------------- | -------------------------------------------- | ----- | --------- |
-| Shipping fee (TB-1)    | Customer overcharged; money, so never Low    | High  | Domain    |
-| Quantity (TB-2)        | Wrong quantity ordered and charged; money    | High  | Domain    |
-| Order lifecycle (TB-3) | Shipped or charged order in the wrong state  | High  | `ct-mbt`  |
-| Pay wording (TB-4)     | Cosmetic, a real user still finds the button | Low   | Scenario  |
+| Item                   | Who is harmed and how                        | Depth | Technique           |
+| ---------------------- | -------------------------------------------- | ----- | ------------------- |
+| Shipping fee (TB-1)    | Customer overcharged; money, so never Low    | High  | Domain              |
+| Quantity (TB-2)        | Wrong quantity ordered and charged; money    | High  | Domain              |
+| Order lifecycle (TB-3) | Shipped or charged order in the wrong state  | High  | `state-transitions` |
+| Pay wording (TB-4)     | Cosmetic, a real user still finds the button | Low   | Scenario            |
 
 ### Boundary cases
 
@@ -49,7 +49,7 @@ Unknown inputs: test user and credentials `unknown`; payment sandbox `unknown`; 
 | BC-7 | Quantity | just outside | 11    | "an integer from 1 to 10" (TB-2): rejected; message `unknown` |
 | BC-8 | Quantity | class        | `1.5` | "an integer" (TB-2): rejected; message `unknown`              |
 
-## State model (`ct-mbt`)
+## State model (`state-transitions`)
 
 Objective: the order lifecycle. Every element is linked to TB-3.
 
@@ -72,7 +72,7 @@ stateDiagram-v2
 Not covered: transition pairs and full paths; the model is small and each transition has its own
 harm.
 
-## Accessibility barrier checks (`a11y`)
+## Accessibility barrier checks (`accessibility-checks`)
 
 No `ACCESSIBILITY.md` exists, so no WCAG version or level is claimed.
 
@@ -83,7 +83,7 @@ No `ACCESSIBILITY.md` exists, so no WCAG version or level is claimed.
 | AY-3 | Loading        | The wait has text and is announced, not only an animation                   | "the page shows 'Processing payment…'." (TB-5) |
 | AY-4 | Order status   | The state (Draft, Paid, Shipped) is text, not only a color                  | State names quoted from TB-3                   |
 
-## Layer Placement (`ct-qdo`)
+## Layer Placement (`test-pyramid-layers`)
 
 | Condition                  | Layer                                                   | Tag                            | Why                                                                                   |
 | -------------------------- | ------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------- |

@@ -13,7 +13,7 @@ on while its exit condition is unmet.
 ## Phase 1 — Graphify first (local lookup)
 
 When the request comes from a test plan in `docs/test-plans/*.md`, run `review-scenarios` first (it
-applies `ctal-ta`, `ct-mbt`, `ct-qdo` and `a11y`) and implement only plans with a READY verdict.
+applies `boundary-and-risk-analysis`, `state-transitions`, `test-pyramid-layers` and `accessibility-checks`) and implement only plans with a READY verdict.
 
 **Checkpoint 1 — human sign-off (plan and oracles).** After `review-scenarios` returns READY, stop
 before Phase 2: present a concise summary of the scenarios, their layer and tag, and every

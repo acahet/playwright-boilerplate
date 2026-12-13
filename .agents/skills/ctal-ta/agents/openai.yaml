@@ -1,4 +1,0 @@
-interface:
-  display_name: 'Cover Functionality'
-  short_description: 'Choose test techniques and depth for a function from its analysis'
-  default_prompt: 'Use $ctal-ta to decide how to cover this functionality.'

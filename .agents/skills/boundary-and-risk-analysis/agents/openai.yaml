@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Boundary and Risk Analysis'
+  short_description: 'ISTQB CTAL-TA: Choose test techniques and depth for a function from its analysis'
+  default_prompt: 'Use $boundary-and-risk-analysis to decide how to cover this functionality.'
