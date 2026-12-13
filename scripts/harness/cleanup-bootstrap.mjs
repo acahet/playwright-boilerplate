@@ -253,9 +253,12 @@ export function runCleanup({ root = ROOT, options, log = console.log }) {
 
   // 5. Accessibility.
   if (removeA11y) {
-    ['src/config/a11y.config.ts', 'src/tests/a11y', '.agents/skills/accessibility-checks'].forEach(
-      remove
-    );
+    [
+      'src/config/a11y.config.ts',
+      'lib/a11y',
+      'src/tests/a11y',
+      '.agents/skills/accessibility-checks',
+    ].forEach(remove);
     edit(FIXTURE_FILE, stripA11yFixture);
   }
 

@@ -37,6 +37,15 @@ GitHub recognizes `ACCESSIBILITY.md` in `.github/`, the repository root, then `d
 | Time-based media or motion      | The basis does not give the text alternative, the captions, or the way to stop it. A sound does not replace that text                                                                                           |
 | Claim                           | The result says the surface conforms, or that a scan passed, and the basis has no evaluation record                                                                                                             |
 
+## Automated `@a11y` coverage: a scan is never enough
+
+`axe-core` finds static violations only. Every `@a11y` test plan and generated spec pairs `makeAxeBuilder()` with all of these, using the helpers in `lib/a11y/functional-checks.ts` (installed by `setup-a11y`; imported as `@lib/a11y/functional-checks`):
+
+1. **Keyboard-only critical task.** `assertKeyboardFlow` completes the task with the keyboard: the primary action or form is reached within the Tab budget (default 15 stops), a dialog closes on `Escape` and returns focus to its opener, and focus never traps. For an ARIA widget (tabs, menu, listbox, combobox), also assert its arrow-key contract (Arrow, Home, End) through the page object.
+2. **320px reflow (desktop only).** WCAG 1.4.10 400% zoom reflow is a desktop-only check (`!project.use.isMobile`); it is never generated for mobile-emulated projects, where `assertReflowAndActionable(page, cta, testInfo)` skips. On desktop it loads the flow at `320x568` (WCAG 1.4.10, 400% zoom equivalent): no horizontal overflow (`scrollWidth <= innerWidth`), and the primary CTA lies inside the viewport and passes `click({ trial: true })`.
+3. **Meaningful errors.** Trigger each validation failure and assert the message names the invalid field and a recovery hint (for example `Email: enter an address like name@example.com`), never a generic `Invalid input`. `assertDistinctAccessibleNames` also fails links, buttons, and informative images named `read more`, `click here`, `product image`, or `image`, and identical CTA names repeated across cards.
+4. **Human review.** Automation cannot judge `<video>` captions or whether a screen-reader user can understand the task. The test plan in `docs/test-plans/<feature>.md` lists both under "Human review required", and the result never claims them as passed.
+
 When the task is a story, add the barrier check for this surface to the acceptance criteria before implementation.
 
 A known limitation names the blocked task, the workaround, and the tracked fix. A supported environment is one the evidence says was used. Anything else goes under Evidence still needed.
