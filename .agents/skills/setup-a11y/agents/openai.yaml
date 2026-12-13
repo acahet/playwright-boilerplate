@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Set up accessibility testing'
+  short_description: 'Bootstrap axe-core WCAG automation with shared, pinned rules'
+  default_prompt: 'Use $setup-a11y to set up axe-core accessibility testing for this repository.'
