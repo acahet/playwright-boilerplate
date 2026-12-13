@@ -51,7 +51,11 @@ listed.
    data section, or not available through the configuration in `src/config/`.
 5. **Open points coverage** — For each open point listed in the plan, identify which tests are
    blocked by it and confirm those tests are either deferred or have a workaround noted.
-6. **Naming consistency** — Check that test IDs follow the plan's own naming convention and that
+6. **Playwright Contract & Mock Hygiene** — Are consumer field expectations and HTTP error states
+   (`400` / `404` / `500`) each mapped to a Zod schema in `src/models/`? Are mocked UI states planned
+   through `fulfillWithContract` and contract checks through Playwright `request`? Flag any plan
+   that relies on unvalidated mock literals or names Pact or another external contract tool.
+7. **Naming consistency** — Check that test IDs follow the plan's own naming convention and that
    test names describe the scenario clearly.
 
 ## Output format

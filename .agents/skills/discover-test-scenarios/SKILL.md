@@ -46,6 +46,13 @@ asking again. With no external sources, use only the local lookup and prompt or 
 - Cite source labels and relative files with symbols or headings. Keep machine paths, credentials
   and customer data out of the plan. Record conflicts and gaps without guessing which source wins.
 
+## Playwright Contract & Mock Hygiene
+
+For every scenario that consumes an API, map each consumer field expectation and each HTTP error
+state (`400` / `404` / `500`) to a Zod schema in `src/models/`. Plan contract checks with Playwright
+`request` (`@api` / `@contract`) and mocked UI states with `fulfillWithContract`
+(`lib/api/contract-route.ts`). Never propose Pact or other external contract tools.
+
 ## Step C — Write, review and offer implementation
 
 Derive a kebab-case slug from the feature. Create `docs/test-plans/` if needed and write
