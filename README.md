@@ -274,6 +274,21 @@ and on demand. It type-checks, lints, checks the repository guidelines, runs the
 in sync, checks that the Playwright image tag matches the pinned `@playwright/test` version, runs all browser tests, and uploads the HTML report as an artifact. It needs no secrets or
 external services.
 
+## Versioning and releases
+
+Versions follow [Semantic Versioning](https://semver.org) and are driven by
+[Conventional Commits](https://www.conventionalcommits.org) on `main`, using
+[release-please](.github/workflows/release.yml). Nothing is ever published to npm
+(`"private": true`); a release is just a Git tag, a GitHub release and a changelog entry.
+
+- `feat:` bumps the minor version, `fix:` the patch, and `feat!:` / `BREAKING CHANGE:` the major.
+  `docs:` and `chore:` are listed in the changelog without forcing a release on their own.
+- Every push to `main` opens or updates a **Release PR** that bumps `package.json`, updates
+  [`CHANGELOG.md`](CHANGELOG.md) (Features, Bug Fixes, Documentation, Maintenance) and
+  `boilerplateVersion` in [`config/project-profile.json`](config/project-profile.json).
+- Merging the Release PR creates the `vX.Y.Z` tag and GitHub release. Repositories bootstrapped from
+  this template can read `boilerplateVersion` to know which release they started from.
+
 ## Optional capabilities
 
 `main` is the single source of truth. Accessibility (axe-core) and passive ZAP scanning are opt-in

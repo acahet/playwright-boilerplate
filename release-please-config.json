@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "playwright-boilerplate",
+      "include-v-in-tag": true,
+      "skip-github-release": false,
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "config/project-profile.json",
+          "jsonpath": "$.boilerplateVersion"
+        }
+      ],
+      "changelog-sections": [
+        { "type": "feat", "section": "Features" },
+        { "type": "fix", "section": "Bug Fixes" },
+        { "type": "docs", "section": "Documentation" },
+        { "type": "chore", "section": "Maintenance" },
+        { "type": "refactor", "section": "Maintenance" },
+        { "type": "test", "section": "Maintenance", "hidden": true }
+      ]
+    }
+  }
+}

@@ -1,3 +1,4 @@
 {
-  "aiAgents": "all"
+  "aiAgents": "all",
+  "boilerplateVersion": "1.0.0"
 }
