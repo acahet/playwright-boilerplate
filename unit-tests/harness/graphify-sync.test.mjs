@@ -10,6 +10,7 @@ import {
   locatorKeys,
   mergeIndex,
   renderMarkdown,
+  updateGraphifyOut,
   schemaNames,
 } from '../../scripts/harness/graphify-sync.mjs';
 
@@ -195,5 +196,35 @@ describe('renderMarkdown', () => {
 
   it('says so when nothing changed', () => {
     assert.match(renderMarkdown(buildManifest({})), /No domain artifacts changed/);
+  });
+});
+
+describe('updateGraphifyOut', () => {
+  it('skips without graphify-out/', () => {
+    const run = () => assert.fail('must not run');
+    assert.equal(updateGraphifyOut({ hasOutDir: false, run }).status, 'skipped');
+  });
+
+  it('runs `graphify update .` when graphify-out/ exists', () => {
+    let args;
+    const result = updateGraphifyOut({
+      hasOutDir: true,
+      run: (a) => ((args = a), { status: 0 }),
+    });
+    assert.deepEqual(args, ['update', '.']);
+    assert.equal(result.status, 'updated');
+  });
+
+  it('skips gracefully when the CLI is not installed and reports other failures', () => {
+    const missing = updateGraphifyOut({
+      hasOutDir: true,
+      run: () => ({ error: Object.assign(new Error('x'), { code: 'ENOENT' }) }),
+    });
+    assert.equal(missing.status, 'skipped');
+    assert.match(missing.reason, /uv tool install graphifyy/);
+    assert.equal(
+      updateGraphifyOut({ hasOutDir: true, run: () => ({ status: 2 }) }).status,
+      'failed'
+    );
   });
 });

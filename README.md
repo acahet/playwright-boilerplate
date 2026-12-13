@@ -9,6 +9,57 @@ for your own application from day one instead of building the scaffolding first.
 It runs out of the box: a tiny local demo app is included, so `npm test` passes without any
 external account, database or server.
 
+## Quick Start & Graphify Setup (No MCP)
+
+Opening this repository in Claude Code, GitHub Copilot or Codex loads [AGENTS.md](AGENTS.md), the
+Constitution in [docs/ai/repository-guidelines.md](docs/ai/repository-guidelines.md) and every
+`.agents/skills/*` workflow, with no plugin setup. Graphify is the official CLI, not an MCP server.
+
+First-time clone setup:
+
+```sh
+npm ci
+npx playwright install
+cp .env.example .env
+uv tool install graphifyy && graphify extract . && graphify hook install
+npm run verify:agent
+```
+
+`graphify extract .` writes the knowledge graph to `graphify-out/` (`GRAPH_REPORT.md`,
+`graph.json`). Agents query it with `graphify query`, `graphify path` and `graphify explain`, and
+`graphify update .` refreshes it (`graphify-sync.mjs` runs it for you when the CLI is installed).
+
+Starter prompts (paste into your assistant):
+
+1. **Plan** (`review-scenarios`):
+
+   > Using `review-scenarios` and the `ctal-ta`, `ct-mbt`, `ct-qdo` and `a11y` skills, write a test plan
+   > in `docs/test-plans/<feature>.md` for this requirement: `<paste requirement>`. Quote every oracle,
+   > mark unknowns, and follow `docs/test-plans/example-order-checkout.md`.
+
+2. **Implement** (`autonomous-task`):
+
+   > Use `autonomous-task` to implement `docs/test-plans/<feature>.md`: page objects, fixtures and
+   > specs, verified with `verify:agent` and reviewed with `pom-reviewer`.
+
+3. **Diagnose** (`debug-test`):
+
+   > Use `debug-test` on `<spec path>`. Run it with `--reporter=json`, summarise it with
+   > `node scripts/harness/failure-extractor.mjs`, and fix the cause without loosening any assertion.
+
+How the guardrails work (Claude Code hooks in `.claude/settings.json`; the same rules also run in
+`npm run guidelines:check`, the pre-commit hook and CI for every assistant):
+
+- **Guard files are protected.** A `PreToolUse` hook blocks edits to the guard files (hooks,
+  `.claude/settings.json`, guideline rules, `.husky/`).
+- **POM rules are enforced as you write.** A `PreToolUse` hook rejects edits that break mechanical
+  rules, such as raw locators in specs or XPath selectors.
+- **Graph first.** Web search, web fetch and browser navigation are blocked until the session has
+  read or searched `graphify-out/` (or `.graphify/`), or run `graphify query`, `path` or `explain`.
+  On a fresh clone with neither directory nothing is blocked: the hook prints a hint to run
+  `uv tool install graphifyy && graphify extract .` and to search `src/` with `Glob`/`Grep` meanwhile.
+  `.graphify/manifest.json` stays as the CLI-free fallback index.
+
 ## Features
 
 - **Three-file page objects**: locators, actions and the page class are kept apart, so specs read
@@ -23,7 +74,7 @@ external account, database or server.
   lint-staged.
 - **CI ready**: a GitHub Actions workflow for checks and browser tests.
 - **AI-assistant friendly**: shared guidelines in [docs/ai/repository-guidelines.md](docs/ai/repository-guidelines.md)
-  and reusable [skills](#ai-assistant-skills) for Claude Code, GitHub Copilot, Codex and Gemini.
+  and reusable [skills](#ai-assistant-skills) for Claude Code, GitHub Copilot and Codex.
 
 ## Requirements
 
@@ -182,15 +233,76 @@ once in `.agents/skills/<name>/SKILL.md` and shared by every supported assistant
 | `log-test-error`        | Diagnoses a test failure and records it in `docs/troubleshooting.md`  |
 | `safe-rename`           | Changes a shared value after finding every place that uses it         |
 | `review-scenarios`      | Reviews test-plan documents for completeness and automation readiness |
+| `autonomous-task`       | Runs a feature, test or bugfix end to end through the harness below   |
+| `ctal-ta`               | Picks the test technique and depth for a function, by risk            |
+| `ct-mbt`                | Derives tests from a state or workflow model                          |
+| `ct-qdo`                | Places each test on a layer and tags it                               |
+| `a11y`                  | Checks a screen or story for accessibility barriers                   |
 
 After adding or editing a skill, run `npm run ai:skills:sync`. It generates the entry points for
 each assistant: `.claude/skills/` and `.claude/agents/` for Claude Code, `.github/prompts/` for
-Copilot, and the skill list in `AGENTS.md` for Codex and Gemini. Never edit those generated files
+Copilot, and the skill list in `AGENTS.md` for Codex. Never edit those generated files
 by hand.
 
 For Claude Code, `.claude/settings.json` also adds two hooks: one blocks edits that break
 mechanically checkable guidelines (such as XPath selectors), the other lints and formats each
 TypeScript file after it is written. It also stops the assistant from reading or editing `.env`.
+
+## Autonomous harness and verification pipeline
+
+`autonomous-task` is the entry point for any feature, test or bugfix. It runs five phases in order:
+Graphify lookup, reuse and implement, verify and self-heal, `pom-reviewer` review, Graphify
+write-back.
+
+| Piece                                      | What it does                                                                                                                                                                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify:agent`                     | Fail-fast gates: guidelines, types, lint, format, unit tests, then only the changed specs                                                                                                                                                         |
+| `scripts/harness/failure-extractor.mjs`    | Turns a Playwright JSON report into one short summary per failed test (title, category, `file:line`, expected vs received). Feed it to the next fix attempt, not the raw report                                                                   |
+| `scripts/harness/graphify-sync.mjs`        | Lists the page objects, schemas, endpoints, data and troubleshooting notes a task changed, merges them into `.graphify/manifest.json` (skipped when `.graphify/` is missing), and runs `graphify update .` when `graphify-out/` and the CLI exist |
+| PreToolUse guard (`.claude/settings.json`) | Claude Code blocks web search, web fetch and Playwright MCP navigation until the session has read or searched `.graphify/` (`.claude/scripts/enforce-graphify-first.mjs`)                                                                         |
+
+```sh
+PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/report.json \
+  npx playwright test <spec> --grep-invert @destructive --reporter=json
+node scripts/harness/failure-extractor.mjs test-results/report.json
+node scripts/harness/graphify-sync.mjs --markdown
+```
+
+The self-heal loop allows at most 5 attempts; after that the agent stops and reports instead of
+loosening a test. `.graphify/` is a local directory read with ordinary file tools; it is not
+committed here, and the agent falls back to `grep` and `glob` when it is missing.
+
+### From test plan to implementation
+
+The QA practice skills shape a plan in `docs/test-plans/`; `review-scenarios` gates it; only a
+READY plan reaches `autonomous-task`.
+
+```mermaid
+flowchart LR
+  A[Test basis] --> B[ctal-ta<br/>technique and depth]
+  B --> C[ct-mbt<br/>states and transitions]
+  B --> D[a11y<br/>barrier checks]
+  C --> E[ct-qdo<br/>layer and tag]
+  D --> E
+  E --> F[docs/test-plans/*.md]
+  F --> G{review-scenarios}
+  G -- READY --> H[autonomous-task]
+  G -- NEEDS ATTENTION / BLOCKED --> F
+  H --> I[verify:agent + pom-reviewer + graphify-sync]
+```
+
+| Skill / command    | Input                     | Output                                                                     |
+| ------------------ | ------------------------- | -------------------------------------------------------------------------- |
+| `ctal-ta`          | Requirement, rule, field  | Risk, technique, boundary cases (on / just inside / just outside), oracles |
+| `ct-mbt`           | Lifecycle or workflow     | State model, allowed and forbidden transitions, guard boundaries           |
+| `a11y`             | Screen, control or story  | Barrier checks per surface                                                 |
+| `ct-qdo`           | Conditions from the above | Layer (`unit-tests/`, `src/models/`, `src/tests/ui/`) and tag              |
+| `review-scenarios` | A plan file               | Report with READY / NEEDS ATTENTION / BLOCKED and `Evidence still needed`  |
+| `autonomous-task`  | A READY plan or a request | Implemented, verified and indexed change                                   |
+
+Every practice skill quotes oracles verbatim from the test basis and marks missing inputs
+`unknown`. See [docs/test-plans/example-order-checkout.md](docs/test-plans/example-order-checkout.md)
+for the reference output.
 
 ## Licence
 

@@ -15,8 +15,11 @@ on while its exit condition is unmet.
 When the request comes from a test plan in `docs/test-plans/*.md`, run `review-scenarios` first (it
 applies `ctal-ta`, `ct-mbt`, `ct-qdo` and `a11y`) and implement only plans with a READY verdict.
 
-Graphify is the local knowledge-graph directory `.graphify/` (index: `.graphify/manifest.json`). It
-has no CLI or server: read it with the file tools (`Glob`, `Grep`, `Read`).
+Graphify is the official MCP-free CLI (`uv tool install graphifyy`, `graphify extract .`). Its graph
+lives in `graphify-out/` (`GRAPH_REPORT.md`, `graph.json`); query it with `graphify query`,
+`graphify path` or `graphify explain`, or read it with the file tools (`Glob`, `Grep`, `Read`). The
+repository's own `.graphify/` directory (index: `.graphify/manifest.json`) remains a CLI-free
+fallback and is read the same way.
 
 **Before any web search or live browser navigation**, search and read it for:
 
@@ -26,9 +29,11 @@ has no CLI or server: read it with the file tools (`Glob`, `Grep`, `Read`).
 - `docs/troubleshooting.md` entries matching the symptom or error text.
 
 The Claude Code `enforce-graphify-first` hook blocks `WebSearch`, `WebFetch` and Playwright MCP
-navigation until the session has read or searched `.graphify/`.
+navigation until the session has read or searched `graphify-out/` or `.graphify/`, or run
+`graphify query`, `path` or `explain`.
 
-If `.graphify/` is missing, or its answer is empty or stale, say so, fall back to `grep` / `glob`
+If neither `graphify-out/` nor `.graphify/` exists (the hook then allows research and prints
+`uv tool install graphifyy && graphify extract .`), or the answer is empty or stale, say so, fall back to `grep` / `glob`
 over `src/pages/`, `src/data/`, `lib/api/endpoints/` and `docs/troubleshooting.md`, and continue.
 Only then explore the live application, and only when the graph and the code cannot answer.
 
@@ -108,7 +113,8 @@ From `git diff --name-only HEAD` plus untracked files in `src/`, `lib/` and `doc
 and changed page objects, locators, actions, schemas, endpoints, test data and troubleshooting notes
 with their exported names, locator keys, endpoint paths, schema names and headings. When `.graphify/`
 exists it merges them into `.graphify/manifest.json` (entries keyed by file, so reruns are safe) and
-drops entries for deleted files; otherwise it says it skipped the index.
+drops entries for deleted files; otherwise it says it skipped the index. It also runs `graphify update .` when `graphify-out/`
+exists and the `graphify` CLI is on PATH, and skips that step quietly otherwise.
 
 Then update the matching knowledge-graph notes inside `.graphify/` for what you created: new page
 objects and locators, schemas, and any troubleshooting note you added, following the layout already

@@ -25,8 +25,7 @@ account esterni, database o server.
 - **Pronto per la CI**: un workflow GitHub Actions per controlli e test sui browser.
 - **Pensato per gli assistenti AI**: linee guida condivise in
   [docs/ai/repository-guidelines.md](docs/ai/repository-guidelines.md) (in inglese) e
-  [skill](#skill-per-gli-assistenti-ai) riutilizzabili per Claude Code, GitHub Copilot, Codex e
-  Gemini.
+  [skill](#skill-per-gli-assistenti-ai) riutilizzabili per Claude Code, GitHub Copilot e Codex.
 
 ## Requisiti
 
@@ -192,7 +191,7 @@ tutti gli assistenti supportati.
 
 Dopo aver aggiunto o modificato una skill, esegui `npm run ai:skills:sync`. Genera gli entry point
 per ogni assistente: `.claude/skills/` e `.claude/agents/` per Claude Code, `.github/prompts/` per
-Copilot e l'elenco delle skill in `AGENTS.md` per Codex e Gemini. Non modificare mai a mano questi
+Copilot e l'elenco delle skill in `AGENTS.md` per Codex. Non modificare mai a mano questi
 file generati.
 
 Per Claude Code, `.claude/settings.json` aggiunge anche due hook: uno blocca le modifiche che

@@ -6,13 +6,15 @@
 //
 // The manifest goes to stdout (JSON, or Markdown with --markdown) and progress to stderr. When
 // `.graphify/` exists, `.graphify/manifest.json` is updated with the changed entries; otherwise the
-// index step is skipped with a message.
+// index step is skipped with a message. When `graphify-out/` exists and the official `graphify` CLI
+// is on PATH, `graphify update .` also runs.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const GRAPHIFY_DIR = '.graphify';
 export const INDEX_FILE = `${GRAPHIFY_DIR}/manifest.json`;
+export const GRAPHIFY_OUT_DIR = 'graphify-out';
 
 const ARTIFACT_RULES = [
   { test: /^src\/pages\/.+Page\.ts$/, kind: 'PageObject' },
@@ -117,6 +119,24 @@ export function renderMarkdown(manifest) {
   return `${lines.join('\n')}\n`;
 }
 
+// Refreshes the official Graphify CLI graph (`graphify update .`) when graphify-out/ exists. The
+// CLI is optional: a missing install or a failing run is reported and never fails the task.
+export function updateGraphifyOut({
+  hasOutDir = fs.existsSync(GRAPHIFY_OUT_DIR),
+  run = (args) => spawnSync('graphify', args, { stdio: ['ignore', 'inherit', 'inherit'] }),
+} = {}) {
+  if (!hasOutDir) return { status: 'skipped', reason: `no ${GRAPHIFY_OUT_DIR}/ directory` };
+  const result = run(['update', '.']);
+  if (result.error?.code === 'ENOENT')
+    return {
+      status: 'skipped',
+      reason: 'graphify CLI not found on PATH (uv tool install graphifyy)',
+    };
+  if (result.error || result.status !== 0)
+    return { status: 'failed', reason: result.error?.message ?? `exit code ${result.status}` };
+  return { status: 'updated' };
+}
+
 const git = (args) => {
   const result = spawnSync('git', args, { encoding: 'utf8' });
   if (result.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
@@ -140,6 +160,12 @@ function main() {
   );
 
   if (process.argv.includes('--no-write')) return;
+  const update = updateGraphifyOut();
+  console.error(
+    update.status === 'updated'
+      ? 'Ran graphify update .'
+      : `graphify update . ${update.status}: ${update.reason}.`
+  );
   if (!fs.existsSync(GRAPHIFY_DIR)) {
     console.error(`No ${GRAPHIFY_DIR}/ directory: skipped updating the Graphify index.`);
     return;
