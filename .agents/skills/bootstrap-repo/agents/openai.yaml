@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Bootstrap this repository'
+  short_description: 'Configure the boilerplate for one project and prune everything it does not use'
+  default_prompt: 'Use $bootstrap-repo to configure this repository and remove what the project does not use.'

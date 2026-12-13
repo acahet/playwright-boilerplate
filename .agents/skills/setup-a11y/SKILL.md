@@ -5,7 +5,7 @@ description: Opt-in bootstrap for automated accessibility testing with axe-core 
 
 # Set up axe-core accessibility testing
 
-Opt-in. Do nothing here unless the user asked for it. Judging a screen for barriers is the `a11y` skill; this one only installs the automation, and a passing scan is never a conformance claim (see `a11y`).
+Opt-in. Do nothing here unless the user asked for it. Stop if `config/project-profile.json` has `"apiOnly": true`: axe needs a page. Normally started by `bootstrap-repo`, which deletes this skill afterwards; in a monorepo, apply every path below inside `e2e/`. Judging a screen for barriers is the `a11y` skill; this one only installs the automation, and a passing scan is never a conformance claim (see `a11y`).
 
 ## 1. Ask first (use ask_user, one question at a time)
 
@@ -23,7 +23,7 @@ Do not choose for the user. Stop if unanswered.
 
 ## 3. Shared tags
 
-Create `src/config/a11y.config.ts` with the chosen tags, so every team member runs the same rule set:
+Create `src/config/a11y.config.ts` (imported as `@config/a11y.config`) with the chosen tags, so every team member runs the same rule set:
 
 ```ts
 // Single source of the axe rule set; change it in a reviewed PR, never per developer.
@@ -32,7 +32,7 @@ export const a11yTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] as const;
 
 ## 4. Typed fixture
 
-In `lib/fixtures/base.ts`, add a fixture extension and include it in `mergeTests`:
+In the project's fixture file (`lib/fixtures/base.ts` here; in an existing repo, the file that calls `mergeTests` or `test.extend`), add a fixture extension and include it in `mergeTests`. `scripts/harness/cleanup-bootstrap.mjs --no-a11y` knows how to undo exactly this shape:
 
 ```ts
 import AxeBuilder from '@axe-core/playwright';
