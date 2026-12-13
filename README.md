@@ -289,6 +289,10 @@ Versions follow [Semantic Versioning](https://semver.org) and are driven by
 - Merging the Release PR creates the `vX.Y.Z` tag and GitHub release. Repositories bootstrapped from
   this template can read `boilerplateVersion` to know which release they started from.
 
+The release workflow authenticates with the `RELEASE_PLEASE_TOKEN` secret (a 90-day PAT) so CI runs on
+Release PRs. [`token-rotation-reminder.yml`](.github/workflows/token-rotation-reminder.yml) opens a
+`token-rotation` issue 14 days before it expires; rotate the secret and close the issue.
+
 ## Optional capabilities
 
 `main` is the single source of truth. Accessibility (axe-core) and passive ZAP scanning are opt-in

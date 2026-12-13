@@ -1,0 +1,47 @@
+name: Token rotation reminder
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+permissions:
+  issues: write
+env:
+  LABEL: token-rotation
+  # Creation date of the current RELEASE_PLEASE_TOKEN, used until the first reminder issue exists.
+  BASELINE_DATE: '2026-12-13'
+  TOKEN_LIFETIME_DAYS: 90
+  REMIND_BEFORE_DAYS: 14
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open a rotation issue when the token is close to expiry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh label create "$LABEL" --color FBCA04 --description "Secret rotation reminder" 2>/dev/null || true
+          open=$(gh issue list --label "$LABEL" --state open --json number --jq 'length')
+          if [ "$open" != "0" ]; then echo "A rotation issue is already open."; exit 0; fi
+          last=$(gh issue list --label "$LABEL" --state all --limit 1 --json closedAt --jq '.[0].closedAt // empty')
+          # Closing the previous issue marks the token as rotated.
+          if [ -n "$last" ]; then
+            start=$(date -u -d "$last" +%s)
+            age_days=$(( ( $(date -u +%s) - start ) / 86400 ))
+            threshold=$(( TOKEN_LIFETIME_DAYS - REMIND_BEFORE_DAYS ))
+          else
+            start=$(date -u -d "$BASELINE_DATE" +%s)
+            age_days=$(( ( $(date -u +%s) - start ) / 86400 ))
+            threshold=$(( TOKEN_LIFETIME_DAYS - REMIND_BEFORE_DAYS ))
+          fi
+          echo "age=${age_days}d threshold=${threshold}d"
+          [ "$age_days" -ge "$threshold" ] || exit 0
+          gh issue create --label "$LABEL" \
+            --title "Rotate RELEASE_PLEASE_TOKEN (expires within ${REMIND_BEFORE_DAYS} days)" \
+            --body "The \`RELEASE_PLEASE_TOKEN\` secret used by [release.yml](../blob/main/.github/workflows/release.yml) has a ${TOKEN_LIFETIME_DAYS}-day lifetime and is about to expire.
+
+          1. Generate a new fine-grained PAT (Contents: read/write, Pull requests: read/write) with a ${TOKEN_LIFETIME_DAYS}-day expiry.
+          2. Update the \`RELEASE_PLEASE_TOKEN\` repository secret (Settings > Secrets and variables > Actions).
+          3. Revoke the old token and close this issue. The next reminder opens $(( TOKEN_LIFETIME_DAYS - REMIND_BEFORE_DAYS )) days after this issue is closed."
