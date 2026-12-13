@@ -53,13 +53,134 @@ export const test = mergeTests(pages, failureContext, accessibility);
 - `scripts/run-suite.mjs`: add `'a11y'` to `SUITES`. It behaves like `smoke`/`regression` (`--grep-invert @destructive`, `TEST_GREP=@a11y`). Update the `run-suite` unit test if one exists.
 - `package.json`: `"test:a11y": "node scripts/run-suite.mjs a11y"`.
 
-## 6. Starter spec
+## 6. Functional helpers
+
+Create `lib/a11y/functional-checks.ts` (imported as `@lib/a11y/functional-checks`; `scripts/harness/cleanup-bootstrap.mjs --no-a11y` removes `lib/a11y`). Helpers take page-object locators and never build selectors themselves:
+
+```ts
+import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+
+const REFLOW_VIEWPORT = { width: 320, height: 568 }; // WCAG 1.4.10, 400% zoom equivalent
+const DEFAULT_TAB_BUDGET = 15;
+const BANNED_NAMES = ['read more', 'click here', 'product image', 'image'];
+
+// Desktop-only: WCAG 1.4.10 400% zoom has no meaning on mobile emulation projects (isMobile: true),
+// which skip. Fails on horizontal overflow at 320px or a primary CTA that is off-screen or not clickable.
+export async function assertReflowAndActionable(
+  page: Page,
+  primaryCtaLocator: Locator,
+  testInfo?: TestInfo
+): Promise<void> {
+  const isMobile = testInfo
+    ? Boolean(testInfo.project.use.isMobile)
+    : await page.evaluate(() => navigator.maxTouchPoints > 0);
+  if (isMobile) {
+    testInfo?.skip(true, 'WCAG 1.4.10 400% desktop zoom reflow applies to desktop viewports only');
+    return;
+  }
+  await page.setViewportSize(REFLOW_VIEWPORT);
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(overflow.scrollWidth, 'horizontal overflow at 320px').toBeLessThanOrEqual(
+    overflow.innerWidth
+  );
+  await primaryCtaLocator.scrollIntoViewIfNeeded();
+  const box = await primaryCtaLocator.boundingBox();
+  expect(box, 'CTA has a bounding box').not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(REFLOW_VIEWPORT.width);
+  await primaryCtaLocator.click({ trial: true });
+}
+
+interface KeyboardFlowOptions {
+  target: Locator; // primary action or first form field
+  tabBudget?: number;
+  dialog?: { opener: Locator; dialog: Locator };
+}
+
+// Tabs to the target within budget (so Tab never traps), then checks Escape closes the dialog
+// and returns focus to the opener.
+export async function assertKeyboardFlow(page: Page, options: KeyboardFlowOptions): Promise<void> {
+  const budget = options.tabBudget ?? DEFAULT_TAB_BUDGET;
+  let reached = false;
+  const seen = new Set<string>();
+  for (let stop = 1; stop <= budget; stop++) {
+    await page.keyboard.press('Tab');
+    if (await options.target.evaluate((el) => el === document.activeElement)) {
+      reached = true;
+      break;
+    }
+    const id = await page.evaluate(() => {
+      const el = document.activeElement;
+      return el ? `${el.tagName}|${el.id}|${el.textContent?.slice(0, 40)}` : 'none';
+    });
+    expect(seen.has(id), `keyboard trap or loop at ${id}`).toBe(false);
+    seen.add(id);
+  }
+  expect(reached, `target not reached within ${budget} Tab stops`).toBe(true);
+
+  if (options.dialog) {
+    await options.dialog.opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(options.dialog.dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(options.dialog.dialog).toBeHidden();
+    await expect(options.dialog.opener).toBeFocused();
+  }
+}
+
+// Fails on generic names and on identical CTA names repeated across cards/items.
+export async function assertDistinctAccessibleNames(
+  links: Locator,
+  buttons: Locator,
+  images: Locator
+): Promise<void> {
+  const names = async (locator: Locator, attr: 'text' | 'alt') =>
+    (
+      await locator.evaluateAll(
+        (els, kind) =>
+          els.map((el) =>
+            (
+              el.getAttribute('aria-label') ??
+              (kind === 'alt' ? el.getAttribute('alt') : el.textContent) ??
+              ''
+            )
+              .trim()
+              .toLowerCase()
+          ),
+        attr
+      )
+    ).filter(Boolean); // empty alt = decorative, skipped
+  const [linkNames, buttonNames, imageNames] = await Promise.all([
+    names(links, 'text'),
+    names(buttons, 'text'),
+    names(images, 'alt'),
+  ]);
+  const all = [...linkNames, ...buttonNames, ...imageNames];
+  expect(
+    all.filter((name) => BANNED_NAMES.includes(name)),
+    'generic accessible names'
+  ).toEqual([]);
+  const duplicates = [...linkNames, ...buttonNames].filter((n, i, a) => a.indexOf(n) !== i);
+  expect(duplicates, 'identical CTA names repeated across items').toEqual([]);
+}
+```
+
+`assertReflowAndActionable` is a desktop-only check: it reads `testInfo.project.use.isMobile` and skips on mobile emulation projects (`Pixel 7`, `iPhone 15`, ...). Never generate a 320px reflow test for a mobile project, and always pass `testInfo`.
+
+Pass `links`, `buttons`, and `images` already scoped by the page object to the repeated region. Do not pass decorative images; give them `alt=""`.
+
+## 7. Starter spec
 
 Create `src/tests/a11y/example.a11y.spec.ts`. Specs never build locators or import from `@playwright/test`; open the page through `ExamplePage` (from `@pages/example/ExamplePage`, provided by the `examplePage` fixture):
 
 ```ts
 import { test, expect } from '@fixtures/base';
+import { assertKeyboardFlow, assertReflowAndActionable } from '@lib/a11y/functional-checks';
 
+// `signIn` is the primary CTA exposed by ExampleLocators; use your page's own primary action.
 test(
   'example page has no axe violations',
   { tag: '@a11y' },
@@ -69,10 +190,30 @@ test(
     expect(results.violations).toEqual([]);
   }
 );
+
+test(
+  'example page works by keyboard within the Tab budget',
+  { tag: '@a11y' },
+  async ({ page, examplePage }) => {
+    await examplePage.do.open();
+    await assertKeyboardFlow(page, { target: examplePage.on.signIn });
+  }
+);
+
+test(
+  'example page reflows at 320px with a reachable CTA',
+  { tag: '@a11y' },
+  async ({ page, examplePage }, testInfo) => {
+    await examplePage.do.open();
+    await assertReflowAndActionable(page, examplePage.on.signIn, testInfo);
+  }
+);
 ```
+
+Add an error-message test per form: submit invalid data and assert the message names the field and a recovery hint. List `<video>` captions and screen-reader task comprehension under "Human review required" in `docs/test-plans/<feature>.md`.
 
 Follow `.agents/skills/accessibility-checks/SKILL.md`: name the surface, and put what a scan cannot prove under "Evidence still needed". Scope out a known third-party widget with `.exclude()` and a comment naming the tracked fix.
 
-## 7. Verify
+## 8. Verify
 
 `npm run ai:skills:sync && npm run format && npm run test:a11y && npm run verify:agent`. Report violations from the first scan to the user instead of weakening the rule set.
