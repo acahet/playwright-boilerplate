@@ -1,4 +1,0 @@
-interface:
-  display_name: 'Accessibility'
-  short_description: 'Check a screen or story for accessibility barriers'
-  default_prompt: 'Use $a11y to check this screen for accessibility barriers.'

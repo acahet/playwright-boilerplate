@@ -11,10 +11,10 @@ Use this workflow to review test-plan documents before their tests are implement
 
 Before approving any `docs/test-plans/*.md` for `autonomous-task`, read and apply:
 
-- `ctal-ta`: is each item covered with a technique and depth that fit its risk, with oracles quoted from the plan?
-- `ct-mbt`: does any lifecycle or state-driven flow have a model, with its transitions and guard boundaries covered?
-- `ct-qdo`: is every condition placed on a layer (`unit-tests/`, `src/models/`, `src/tests/ui/`) and tagged `@smoke` / `@regression` / `@destructive` accordingly?
-- `a11y`: does every screen, control or story in scope have its barrier check?
+- `boundary-and-risk-analysis`: is each item covered with a technique and depth that fit its risk, with oracles quoted from the plan?
+- `state-transitions`: does any lifecycle or state-driven flow have a model, with its transitions and guard boundaries covered?
+- `test-pyramid-layers`: is every condition placed on a layer (`unit-tests/`, `src/models/`, `src/tests/ui/`) and tagged `@smoke` / `@regression` / `@destructive` accordingly?
+- `accessibility-checks`: does every screen, control or story in scope have its barrier check?
 
 A plan with a gap in any of these is not READY.
 

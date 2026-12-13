@@ -33,7 +33,7 @@ Starter prompts (paste into your assistant):
 
 1. **Plan** (`review-scenarios`):
 
-   > Using `review-scenarios` and the `ctal-ta`, `ct-mbt`, `ct-qdo` and `a11y` skills, write a test plan
+   > Using `review-scenarios` and the `boundary-and-risk-analysis`, `state-transitions`, `test-pyramid-layers` and `accessibility-checks` skills, write a test plan
    > in `docs/test-plans/<feature>.md` for this requirement: `<paste requirement>`. Quote every oracle,
    > mark unknowns, and follow `docs/test-plans/example-order-checkout.md`.
 
@@ -245,7 +245,7 @@ npm run setup:cleanup -- --agents=claude,copilot --browsers=chromium,pixel-7 --n
 | `--agents=<list>`   | Keep `claude`, `copilot`, `codex`, or a comma-separated subset. Deletes the rest (`.claude/` and `CLAUDE.md`; `.github/prompts/` and `.github/copilot-instructions.md`; `AGENTS.md` when only `claude` is kept). |
 | `--browsers=<list>` | Keep `chromium`, `firefox`, `webkit`, `all-desktop`, `pixel-7`, `iphone-15`. Prunes `playwright.config.ts`, the CI browser matrix and the `test:<browser>` scripts.                                              |
 | `--api-only`        | No UI: removes `src/pages/`, the UI specs, the auth setup, the page fixtures and the `pom-reviewer` skill, and leaves one `api` project. Cannot be combined with `--browsers`.                                   |
-| `--no-a11y`         | Removes the axe-core wiring, the a11y config and specs, and the `a11y` skill.                                                                                                                                    |
+| `--no-a11y`         | Removes the axe-core wiring, the a11y config and specs, and the `accessibility-checks` skill.                                                                                                                    |
 | `--no-zap`          | Removes `config/zap/`, `scripts/security/`, the ZAP workflow and the `ZAP_PROXY_URL` routing.                                                                                                                    |
 | `--no-graphify`     | Removes `graphify-out/`.                                                                                                                                                                                         |
 | `--dry-run`         | Lists every change without making it.                                                                                                                                                                            |
@@ -275,26 +275,26 @@ through the `setup-a11y` and `setup-zap-passive` skills, selected during the one
 Skills are step-by-step workflows that AI coding assistants can run on request. Each one is written
 once in `.agents/skills/<name>/SKILL.md` and shared by every supported assistant.
 
-| Skill                   | What it does                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------- |
-| `create-page-object`    | Builds a page object and its first spec from the live application                     |
-| `pom-reviewer`          | Reviews page objects and specs against the Page Object Model rules                    |
-| `refactor-spec`         | Moves raw locators and interactions from a spec into page objects                     |
-| `review-branch`         | Reviews a local branch's diff, runs the checks, and reports findings                  |
-| `investigate-pr`        | Gathers a GitHub PR's diff, reviews and CI status before a review                     |
-| `pr-description-writer` | Drafts a PR description and flags unrelated changes in the diff                       |
-| `debug-test`            | Triages a failing or flaky test and fixes the cause                                   |
-| `log-test-error`        | Diagnoses a test failure and records it in `docs/troubleshooting.md`                  |
-| `safe-rename`           | Changes a shared value after finding every place that uses it                         |
-| `review-scenarios`      | Reviews test-plan documents for completeness and automation readiness                 |
-| `autonomous-task`       | Runs a feature, test or bugfix end to end through the harness below                   |
-| `ctal-ta`               | Picks the test technique and depth for a function, by risk                            |
-| `ct-mbt`                | Derives tests from a state or workflow model                                          |
-| `ct-qdo`                | Places each test on a layer and tags it                                               |
-| `a11y`                  | Checks a screen or story for accessibility barriers                                   |
-| `bootstrap-repo`        | One-time: configures the boilerplate for a project, then removes what it does not use |
-| `setup-a11y`            | Opt-in: wires axe-core with a pinned, shared WCAG rule set                            |
-| `setup-zap-passive`     | Opt-in: pins OWASP ZAP and adds a passive-alert gate                                  |
+| Skill                        | What it does                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `create-page-object`         | Builds a page object and its first spec from the live application                     |
+| `pom-reviewer`               | Reviews page objects and specs against the Page Object Model rules                    |
+| `refactor-spec`              | Moves raw locators and interactions from a spec into page objects                     |
+| `review-branch`              | Reviews a local branch's diff, runs the checks, and reports findings                  |
+| `investigate-pr`             | Gathers a GitHub PR's diff, reviews and CI status before a review                     |
+| `pr-description-writer`      | Drafts a PR description and flags unrelated changes in the diff                       |
+| `debug-test`                 | Triages a failing or flaky test and fixes the cause                                   |
+| `log-test-error`             | Diagnoses a test failure and records it in `docs/troubleshooting.md`                  |
+| `safe-rename`                | Changes a shared value after finding every place that uses it                         |
+| `review-scenarios`           | Reviews test-plan documents for completeness and automation readiness                 |
+| `autonomous-task`            | Runs a feature, test or bugfix end to end through the harness below                   |
+| `boundary-and-risk-analysis` | Picks the test technique and depth for a function, by risk                            |
+| `state-transitions`          | Derives tests from a state or workflow model                                          |
+| `test-pyramid-layers`        | Places each test on a layer and tags it                                               |
+| `accessibility-checks`       | Checks a screen or story for accessibility barriers                                   |
+| `bootstrap-repo`             | One-time: configures the boilerplate for a project, then removes what it does not use |
+| `setup-a11y`                 | Opt-in: wires axe-core with a pinned, shared WCAG rule set                            |
+| `setup-zap-passive`          | Opt-in: pins OWASP ZAP and adds a passive-alert gate                                  |
 
 After adding or editing a skill, run `npm run ai:skills:sync`. It generates the entry points for
 each assistant: `.claude/skills/` and `.claude/agents/` for Claude Code, `.github/prompts/` for
@@ -336,10 +336,10 @@ READY plan reaches `autonomous-task`.
 
 ```mermaid
 flowchart LR
-  A[Test basis] --> B[ctal-ta<br/>technique and depth]
-  B --> C[ct-mbt<br/>states and transitions]
-  B --> D[a11y<br/>barrier checks]
-  C --> E[ct-qdo<br/>layer and tag]
+  A[Test basis] --> B[boundary-and-risk-analysis<br/>technique and depth]
+  B --> C[state-transitions<br/>states and transitions]
+  B --> D[accessibility-checks<br/>barrier checks]
+  C --> E[test-pyramid-layers<br/>layer and tag]
   D --> E
   E --> F[docs/test-plans/*.md]
   F --> G{review-scenarios}
@@ -348,14 +348,14 @@ flowchart LR
   H --> I[verify:agent + pom-reviewer + graphify-sync]
 ```
 
-| Skill / command    | Input                     | Output                                                                     |
-| ------------------ | ------------------------- | -------------------------------------------------------------------------- |
-| `ctal-ta`          | Requirement, rule, field  | Risk, technique, boundary cases (on / just inside / just outside), oracles |
-| `ct-mbt`           | Lifecycle or workflow     | State model, allowed and forbidden transitions, guard boundaries           |
-| `a11y`             | Screen, control or story  | Barrier checks per surface                                                 |
-| `ct-qdo`           | Conditions from the above | Layer (`unit-tests/`, `src/models/`, `src/tests/ui/`) and tag              |
-| `review-scenarios` | A plan file               | Report with READY / NEEDS ATTENTION / BLOCKED and `Evidence still needed`  |
-| `autonomous-task`  | A READY plan or a request | Implemented, verified and indexed change                                   |
+| Skill / command              | Input                     | Output                                                                     |
+| ---------------------------- | ------------------------- | -------------------------------------------------------------------------- |
+| `boundary-and-risk-analysis` | Requirement, rule, field  | Risk, technique, boundary cases (on / just inside / just outside), oracles |
+| `state-transitions`          | Lifecycle or workflow     | State model, allowed and forbidden transitions, guard boundaries           |
+| `accessibility-checks`       | Screen, control or story  | Barrier checks per surface                                                 |
+| `test-pyramid-layers`        | Conditions from the above | Layer (`unit-tests/`, `src/models/`, `src/tests/ui/`) and tag              |
+| `review-scenarios`           | A plan file               | Report with READY / NEEDS ATTENTION / BLOCKED and `Evidence still needed`  |
+| `autonomous-task`            | A READY plan or a request | Implemented, verified and indexed change                                   |
 
 Every practice skill quotes oracles verbatim from the test basis and marks missing inputs
 `unknown`. See [docs/test-plans/example-order-checkout.md](docs/test-plans/example-order-checkout.md)

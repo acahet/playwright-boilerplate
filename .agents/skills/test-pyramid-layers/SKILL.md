@@ -1,11 +1,11 @@
 ---
-name: ct-qdo
-description: Place tests on the pyramid and in the pipeline. Use when the user runs /ct-qdo or $ct-qdo, or asks where a test should run, what to automate, or how quality fits CI, delivery, or release.
+name: test-pyramid-layers
+description: Place tests on the pyramid and in the pipeline, following the ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO) test-layering strategy. Use when the user runs /test-pyramid-layers or $test-pyramid-layers, or asks where a test should run, what to automate, or how quality fits CI, delivery, or release.
 ---
 
 # Pyramid and pipeline
 
-Source practice: CT-QDO v1.0 (2026-04-17). Choose what to test with `ctal-ta` first.
+Source practice: **ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO)** v1.0 (2026-04-17) test-layering strategy. Choose what to test with `boundary-and-risk-analysis` first.
 
 ## Layers in this repository
 

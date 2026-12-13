@@ -11,7 +11,7 @@
 //                       per-browser test:<name> scripts.
 //   --api-only          No UI: removes src/pages, UI specs, auth setup, the page fixtures and the
 //                       pom-reviewer skill; leaves a single `api` project.
-//   --no-a11y           Removes axe-core wiring, the a11y config/specs and the a11y skill.
+//   --no-a11y           Removes axe-core wiring, the a11y config/specs and the accessibility-checks skill.
 //   --no-zap            Removes ZAP config, scripts, workflow and the proxy routing.
 //   --no-graphify       Removes the graphify-out/ knowledge graph.
 //   --dry-run           Print what would change without touching anything.
@@ -253,7 +253,9 @@ export function runCleanup({ root = ROOT, options, log = console.log }) {
 
   // 5. Accessibility.
   if (removeA11y) {
-    ['src/config/a11y.config.ts', 'src/tests/a11y', '.agents/skills/a11y'].forEach(remove);
+    ['src/config/a11y.config.ts', 'src/tests/a11y', '.agents/skills/accessibility-checks'].forEach(
+      remove
+    );
     edit(FIXTURE_FILE, stripA11yFixture);
   }
 

@@ -5,7 +5,7 @@ description: Opt-in bootstrap for automated accessibility testing with axe-core 
 
 # Set up axe-core accessibility testing
 
-Opt-in. Do nothing here unless the user asked for it. Stop if `config/project-profile.json` has `"apiOnly": true`: axe needs a page. Normally started by `bootstrap-repo`, which deletes this skill afterwards; in a monorepo, apply every path below inside `e2e/`. Judging a screen for barriers is the `a11y` skill; this one only installs the automation, and a passing scan is never a conformance claim (see `a11y`).
+Opt-in. Do nothing here unless the user asked for it. Stop if `config/project-profile.json` has `"apiOnly": true`: axe needs a page. Normally started by `bootstrap-repo`, which deletes this skill afterwards; in a monorepo, apply every path below inside `e2e/`. Judging a screen for barriers is the `accessibility-checks` skill; this one only installs the automation, and a passing scan is never a conformance claim (see `accessibility-checks`).
 
 ## 1. Ask first (use ask_user, one question at a time)
 
@@ -71,7 +71,7 @@ test(
 );
 ```
 
-Follow `.agents/skills/a11y/SKILL.md`: name the surface, and put what a scan cannot prove under "Evidence still needed". Scope out a known third-party widget with `.exclude()` and a comment naming the tracked fix.
+Follow `.agents/skills/accessibility-checks/SKILL.md`: name the surface, and put what a scan cannot prove under "Evidence still needed". Scope out a known third-party widget with `.exclude()` and a comment naming the tracked fix.
 
 ## 7. Verify
 

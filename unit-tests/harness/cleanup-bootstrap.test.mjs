@@ -201,7 +201,7 @@ describe('runCleanup', () => {
       'bootstrap-repo',
       'setup-a11y',
       'setup-zap-passive',
-      'a11y',
+      'accessibility-checks',
       'pom-reviewer',
       'debug-test',
     ]) {
@@ -246,7 +246,7 @@ describe('runCleanup', () => {
     run([]);
     assert.ok(!exists('.agents/skills/bootstrap-repo') && !exists('.agents/skills/setup-a11y'));
     assert.ok(!exists('.agents/skills/setup-zap-passive'));
-    assert.ok(exists('.agents/skills/a11y') && exists('.claude/settings.json'));
+    assert.ok(exists('.agents/skills/accessibility-checks') && exists('.claude/settings.json'));
     assert.ok(exists('config/zap/zap.config.json') && exists('src/pages'));
   });
 
@@ -298,7 +298,7 @@ describe('runCleanup', () => {
       'src/tests/setup',
       'lib/fixtures/page-fixture.ts',
       '.agents/skills/pom-reviewer',
-      '.agents/skills/a11y',
+      '.agents/skills/accessibility-checks',
     ]) {
       assert.ok(!exists(gone), gone);
     }

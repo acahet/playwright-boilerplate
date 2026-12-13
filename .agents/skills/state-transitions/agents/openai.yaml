@@ -1,0 +1,4 @@
+interface:
+  display_name: 'State Transitions'
+  short_description: 'ISTQB CT-MBT and CTAL-TA state transition testing: Derive tests from a workflow or state model'
+  default_prompt: 'Use $state-transitions to derive tests from a behavior model.'

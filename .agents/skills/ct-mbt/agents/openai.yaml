@@ -1,4 +1,0 @@
-interface:
-  display_name: 'Model-Based Tests'
-  short_description: 'Derive tests from a workflow or state model'
-  default_prompt: 'Use $ct-mbt to derive tests from a behavior model.'

@@ -1,11 +1,11 @@
 ---
-name: a11y
-description: Check a screen, component, or story for barriers a person hits, and read or draft the project's ACCESSIBILITY.md. Use when the user runs /a11y or $a11y, or asks about accessibility, keyboard use, a screen reader, WCAG, a diagram, a chart, silent media, a television, or an accessibility statement.
+name: accessibility-checks
+description: Check a screen (WCAG 2.1/2.2 AA and ISTQB Accessibility Testing), component, or story for barriers a person hits, and read or draft the project's ACCESSIBILITY.md. Use when the user runs /accessibility-checks or $accessibility-checks, or asks about accessibility, keyboard use, a screen reader, WCAG, a diagram, a chart, silent media, a television, or an accessibility statement.
 ---
 
 # Accessibility of the change
 
-Source practice: original. In this repository, prefer the accessible locators the Constitution already asks for (`getByRole`, `getByLabel`) and assert names, roles and states through the page object. Hand coverage depth to `ctal-ta`. Hand the layer of an automated check to `ct-qdo`.
+Source practice: WCAG 2.1/2.2 AA and ISTQB Accessibility Testing. In this repository, prefer the accessible locators the Constitution already asks for (`getByRole`, `getByLabel`) and assert names, roles and states through the page object. Hand coverage depth to `boundary-and-risk-analysis`. Hand the layer of an automated check to `test-pyramid-layers`.
 
 GitHub recognizes `ACCESSIBILITY.md` in `.github/`, the repository root, then `docs/`, and an organization `.github` repository can supply one. That file is the project record. It is not a conformance claim by itself.
 
