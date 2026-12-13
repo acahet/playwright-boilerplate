@@ -1,0 +1,44 @@
+---
+name: a11y
+description: Check a screen, component, or story for barriers a person hits, and read or draft the project's ACCESSIBILITY.md. Use when the user runs /a11y or $a11y, or asks about accessibility, keyboard use, a screen reader, WCAG, a diagram, a chart, silent media, a television, or an accessibility statement.
+---
+
+# Accessibility of the change
+
+Source practice: original; see `acahet/qa-practice-skills` NOTICE.md. In this repository, prefer the accessible locators the Constitution already asks for (`getByRole`, `getByLabel`) and assert names, roles and states through the page object. Hand coverage depth to `ctal-ta`. Hand the layer of an automated check to `ct-qdo`.
+
+GitHub recognizes `ACCESSIBILITY.md` in `.github/`, the repository root, then `docs/`, and an organization `.github` repository can supply one. That file is the project record. It is not a conformance claim by itself.
+
+1. Read that file when it exists. Its in-scope experiences, target, supported environments, and known limitations are the basis. If it does not exist, do not invent a WCAG version, level, or claim.
+2. Name the surface. Check only what that surface can violate.
+3. Use the platform element that already exposes the role, name, and state. Add ARIA only for state that element cannot express.
+4. A named WCAG version and level is a target. The evaluation record is the evaluated scope, date, method, and evaluator.
+5. A generated name or description counts only after a person who can perceive the source confirms the facts.
+
+| Barrier on the surface in scope | What fails                                                                                                                                                                                                      |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Control                         | No accessible name. This fails even when the basis states no words                                                                                                                                              |
+| Control wording                 | The accessible name does not match words the basis states. When the basis states no words, the wording goes under Evidence still needed and does not count as a pass                                            |
+| Visual structure                | A heading, list, table, or group is not in the accessibility tree, or heading levels skip or invert                                                                                                             |
+| Item action                     | What looks like the way into an item has no role, no name, and no destination                                                                                                                                   |
+| Page                            | More than one main or h1, no h1, or a title that does not name the page. On a page with repeated navigation, the skip link is missing, stays hidden when focused, or does not move focus to its target          |
+| Platform preference             | Motion or color ignores a preference the platform already exposes, such as reduced motion or color scheme                                                                                                       |
+| Chart                           | Numbers shown as a chart have no data table, or the caption does not state the question and what was omitted                                                                                                    |
+| Television or living-room       | A desktop pass is counted as coverage. The screen does not say where the person is and what to do when it opens, the key layout is unfamiliar, the device is not named, or voice input stands in for the remote |
+| Focus                           | Focus is not visible, or keyboard focus cannot enter and leave                                                                                                                                                  |
+| Loading                         | A wait is only an animation. It has no text name, and nothing announces when the wait starts or ends                                                                                                            |
+| Custom widget                   | It does not use the keys of the platform control it imitates, and those keys are not stated beside it                                                                                                           |
+| Language                        | The page has no language, or a passage in another language has no language of its own                                                                                                                           |
+| Chosen item                     | In a set of options or steps, the chosen one is shown only by color or weight, or it cannot be reached from the keyboard                                                                                        |
+| Visible label                   | The accessible name leaves out the visible text. Where that text is a short code, the name keeps the code and adds the fuller name in its own language                                                          |
+| Non-text                        | An image, diagram, graph, or silent clip has no factual text for each part that carries information: its name, status, and relation                                                                             |
+| Instructions                    | The only cue is a color, shape, or position                                                                                                                                                                     |
+| Relationship                    | A line, position, color, or matching number is the only statement of how parts connect                                                                                                                          |
+| Time-based media or motion      | The basis does not give the text alternative, the captions, or the way to stop it. A sound does not replace that text                                                                                           |
+| Claim                           | The result says the surface conforms, or that a scan passed, and the basis has no evaluation record                                                                                                             |
+
+When the task is a story, add the barrier check for this surface to the acceptance criteria before implementation.
+
+A known limitation names the blocked task, the workaround, and the tracked fix. A supported environment is one the evidence says was used. Anything else goes under Evidence still needed.
+
+When the user asks for the statement, draft `ACCESSIBILITY.md` with only claims the evidence supports: in-scope experiences, the target, checks expected of people and coding agents, how to report a barrier without disability disclosure, a screenshot, or a recording, environments actually used, known limitations, and the owner.

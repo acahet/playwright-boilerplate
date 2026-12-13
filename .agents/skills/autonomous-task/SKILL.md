@@ -12,6 +12,9 @@ on while its exit condition is unmet.
 
 ## Phase 1 — Graphify first (local lookup)
 
+When the request comes from a test plan in `docs/test-plans/*.md`, run `review-scenarios` first (it
+applies `ctal-ta`, `ct-mbt`, `ct-qdo` and `a11y`) and implement only plans with a READY verdict.
+
 Graphify is the local knowledge-graph directory `.graphify/` (index: `.graphify/manifest.json`). It
 has no CLI or server: read it with the file tools (`Glob`, `Grep`, `Read`).
 

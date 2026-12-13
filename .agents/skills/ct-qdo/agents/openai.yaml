@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Pyramid and Pipeline'
+  short_description: 'Place each test on the right layer and CI stage'
+  default_prompt: 'Use $ct-qdo to decide where these tests should run.'

@@ -7,6 +7,23 @@ description: Review test-plan documents (docs/test-plans/*.md) before implementa
 
 Use this workflow to review test-plan documents before their tests are implemented.
 
+## Practice skills to apply first
+
+Before approving any `docs/test-plans/*.md` for `autonomous-task`, read and apply:
+
+- `ctal-ta`: is each item covered with a technique and depth that fit its risk, with oracles quoted from the plan?
+- `ct-mbt`: does any lifecycle or state-driven flow have a model, with its transitions and guard boundaries covered?
+- `ct-qdo`: is every condition placed on a layer (`unit-tests/`, `src/models/`, `src/tests/ui/`) and tagged `@smoke` / `@regression` / `@destructive` accordingly?
+- `a11y`: does every screen, control or story in scope have its barrier check?
+
+A plan with a gap in any of these is not READY.
+
+## Oracle rules (anti-hallucination)
+
+- Mark any input the plan does not give (user, data, limit, expected result) as `unknown`. Never fill it in from general knowledge.
+- Quote every oracle verbatim from the plan or its test basis. A test whose result cannot be quoted is flagged under Completeness.
+- A result the plan does not state goes under **Evidence still needed** in the report. It never counts as a pass or makes a test ready.
+
 ## Scope
 
 Review the plan file(s) the user names. If none is named, review every file matching
@@ -58,9 +75,15 @@ For each plan file, produce a structured report:
 
 List any open point from the plan that has no workaround and blocks one or more tests.
 
+### Evidence still needed
+
+List every unstated result, `unknown` input, or oracle you could not quote, with the proposed wording.
+
 ### Verdict
 
 READY / NEEDS ATTENTION / BLOCKED
+
+Only a READY verdict lets `autonomous-task` implement the plan.
 ```
 
 If no issues are found for a plan, state "No issues found — plan is ready for implementation."

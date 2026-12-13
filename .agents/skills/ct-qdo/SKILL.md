@@ -1,0 +1,40 @@
+---
+name: ct-qdo
+description: Place tests on the pyramid and in the pipeline. Use when the user runs /ct-qdo or $ct-qdo, or asks where a test should run, what to automate, or how quality fits CI, delivery, or release.
+---
+
+# Pyramid and pipeline
+
+Source practice: CT-QDO v1.0 (2026-04-17); attribution in `acahet/qa-practice-skills` NOTICE.md. Choose what to test with `ctal-ta` first.
+
+## Layers in this repository
+
+| Layer below                | Where it lives here                                                                                                                                 | How it runs                                                                                                                                                                                |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit                       | `unit-tests/<area>/*.test.mjs` (pure logic only: parsers, classifiers, report builders, guideline rules)                                            | `node:test` + `node:assert/strict`, `npm run test:unit` locally and in CI                                                                                                                  |
+| API or integration         | Contract checks against `src/models/<domain>/` Zod schemas, endpoints in `lib/api/endpoints/<domain>.ts`, constants from `lib/api/api-constants.ts` | Playwright request tests in CI; never loosen a schema to pass                                                                                                                              |
+| Screen check or end-to-end | `src/tests/ui/<domain>/*.spec.ts` through the page objects in `src/pages/`                                                                          | One suite tag per test: `@smoke` (fast, on the pull request) or `@regression`; add `@destructive` when it changes shared data. `npm run test:smoke`, `test:regression`, `test:destructive` |
+| Exploratory                | A charter, not a spec                                                                                                                               | Findings become a new condition, placed on a layer above                                                                                                                                   |
+
+`@destructive` tests are skipped by `npm test` and run on their own through `npm run test:destructive`.
+Whatever the layer, the oracle placement rules above decide it; this table only says where each
+layer is implemented here.
+
+If the service exposes the behavior, keep the API row. Do not apply the lowest-layer rule to leave that behavior on unit. Otherwise put the condition on the lowest layer where it is shown to be implemented and a failure can be seen. If that layer has not been shown, leave the condition unplaced and name the missing evidence. Do not choose a layer because it is the only one visible, and do not use the exploratory row. If the shown layer cannot be run, say so and do not move the condition. A value, validation, or state change quoted from a page is not a display condition and stays unplaced unless a shown code location or an accepted service contract places it. A screen check is allowed only for a separate basis statement that the user must read that display, and it does not place the rule. A service response that is not in the basis does not show the layer, and it is not a reason to choose the screen. Do not assign a screen-only rule to a unit test.
+
+| Condition                                                                                  | Layer                                |
+| ------------------------------------------------------------------------------------------ | ------------------------------------ |
+| A rule or calculation that exists as code and is not exposed by a service                  | Unit                                 |
+| A state change, validation, or contract the service exposes                                | API or integration, in CI            |
+| The implementing layer has not been shown                                                  | Unplaced. Name the missing evidence. |
+| A display the basis says the user must read, or a behavior shown to exist only on a screen | The screen check that can show it    |
+| A distinct user journey                                                                    | One end-to-end test for that journey |
+| Behavior the basis does not specify                                                        | Exploratory session with a charter   |
+
+Manual tests do not repeat the automated ones. An API check of behavior the service exposes is not a repeat of a unit test. Fast checks run on the pull request. Slow or environment-heavy checks run on the build that can host them.
+
+Test data is generated or masked, and versioned with the tests. The environment matches the contract under test. The report names the build, what ran, what failed, and what was not run. A green run is not a pass when it used shared mutable data, ran on an environment that does not match, or skipped the risky layer.
+
+For a release, state the telemetry that must stay in bounds and how to undo the change. A feature toggle needs a kill switch.
+
+DORA numbers (deploy frequency, lead time, change fail rate, time to restore) describe the delivery system. They are not test cases. Mention them only when the user asks if delivery is healthy.
