@@ -9,6 +9,16 @@ for your own application from day one instead of building the scaffolding first.
 It runs out of the box: a tiny local demo app is included, so `npm test` passes without any
 external account, database or server.
 
+## New Here? Start Here (Step-by-Step)
+
+Two paths, each a copy-paste walkthrough with exact commands, AI prompts and expected results:
+
+- **Path A: Brand-New Project** — clone, install, bootstrap with your AI assistant, verify (5 steps).
+- **Path B: Existing Playwright Repo or Monolith** — branch, copy the harness files without touching
+  your tests, adapt, verify (6 steps).
+
+👉 [Step-by-step guide (English)](docs/setup/SETUP.en.md) · [Guida passo-passo (Italiano)](docs/setup/SETUP.it.md)
+
 ## Quick Start & Graphify Setup (No MCP)
 
 Opening this repository in Claude Code, GitHub Copilot or Codex loads [AGENTS.md](AGENTS.md), the
@@ -263,6 +273,31 @@ machine runs the same binaries. Add `--strict` to also fail on installed but unu
 and on demand. It type-checks, lints, checks the repository guidelines, runs the unit tests, checks formatting, checks that the AI skill entry points are
 in sync, checks that the Playwright image tag matches the pinned `@playwright/test` version, runs all browser tests, and uploads the HTML report as an artifact. It needs no secrets or
 external services.
+
+## Versioning and releases
+
+Versions follow [Semantic Versioning](https://semver.org) and are driven by
+[Conventional Commits](https://www.conventionalcommits.org) on `main`, using
+[release-please](.github/workflows/release.yml). Nothing is ever published to npm
+(`"private": true`); a release is just a Git tag, a GitHub release and a changelog entry.
+
+- `feat:` bumps the minor version, `fix:` the patch, and `feat!:` / `BREAKING CHANGE:` the major.
+  `docs:` and `chore:` are listed in the changelog without forcing a release on their own.
+- Every push to `main` opens or updates a **Release PR** that bumps `package.json`, updates
+  [`CHANGELOG.md`](CHANGELOG.md) (Features, Bug Fixes, Documentation, Maintenance) and
+  `boilerplateVersion` in [`config/project-profile.json`](config/project-profile.json).
+- Merging the Release PR creates the `vX.Y.Z` tag and GitHub release. Repositories bootstrapped from
+  this template can read `boilerplateVersion` to know which release they started from.
+
+> **Optional `RELEASE_PLEASE_TOKEN` secret.** Pull requests opened with the default `GITHUB_TOKEN`
+> do not trigger other workflows, so CI checks would not run on the Release PR. Add a fine-grained
+> personal access token as the `RELEASE_PLEASE_TOKEN` repository secret (`Contents: Read & write`,
+> `Pull requests: Read & write`) to fix that. Without it, the workflow falls back to
+> `GITHUB_TOKEN` and still works, but the Release PR gets no automatic checks.
+
+The release workflow authenticates with the `RELEASE_PLEASE_TOKEN` secret (a 90-day PAT) so CI runs on
+Release PRs. [`token-rotation-reminder.yml`](.github/workflows/token-rotation-reminder.yml) opens a
+`token-rotation` issue 14 days before it expires; rotate the secret and close the issue.
 
 ## Optional capabilities
 

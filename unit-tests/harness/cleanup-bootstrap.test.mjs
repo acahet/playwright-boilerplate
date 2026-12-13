@@ -3,12 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkAiSkills } from '../../scripts/check-ai-skills.mjs';
+import { applySync, planSync } from '../../scripts/sync-ai-skills.mjs';
 import {
   apiOnlyConfig,
   parseArgs,
   parseBrowsers,
   pruneBrowsersInCi,
   pruneBrowsersInConfig,
+  LEAD_WORKER_SKILL,
   runCleanup,
   stripA11yFixture,
   stripZapProxy,
@@ -323,5 +327,109 @@ describe('runCleanup', () => {
     assert.ok(exists('.claude') && exists('config/zap') && exists('.agents/skills/bootstrap-repo'));
     run(['--agents=copilot', '--no-zap']);
     assert.deepEqual(run(['--agents=copilot', '--no-zap']), []);
+  });
+});
+
+describe('runCleanup pruning matrix on a copy of the repository', () => {
+  const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  const COPIED = [
+    '.agents',
+    '.claude',
+    '.github',
+    'AGENTS.md',
+    'CLAUDE.md',
+    'config',
+    'scripts',
+    'package.json',
+    'playwright.config.ts',
+    'lib',
+    'src',
+    'unit-tests/hooks',
+  ];
+  let root;
+  const exists = (rel) => fs.existsSync(path.join(root, rel));
+  const run = (args) => runCleanup({ root, options: parseArgs(args), log: () => {} });
+  const skillsOk = (agents) => {
+    const { outdated, stale } = planSync({ root, agents });
+    applySync({ root, outdated, stale, log: () => {} });
+    assert.deepEqual(checkAiSkills({ root, agents }), []);
+  };
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'cleanup-matrix-'));
+    for (const rel of COPIED) {
+      const src = path.join(REPO, rel);
+      if (!fs.existsSync(src)) continue;
+      fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+      fs.cpSync(src, path.join(root, rel), { recursive: true });
+    }
+    fs.mkdirSync(path.join(root, '.agents/skills', LEAD_WORKER_SKILL), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, '.agents/skills', LEAD_WORKER_SKILL, 'SKILL.md'),
+      `---\nname: ${LEAD_WORKER_SKILL}\ndescription: Codex lead hands bounded work to a Claude worker.\n---\n\nBody.\n`
+    );
+  });
+
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  it('Copilot-only + UI + a11y + no ZAP', () => {
+    run(['--agents=copilot', '--browsers=chromium', '--no-zap']);
+    for (const gone of [
+      '.claude',
+      'CLAUDE.md',
+      `.agents/skills/${LEAD_WORKER_SKILL}`,
+      '.agents/skills/setup-a11y',
+      '.agents/skills/setup-zap-passive',
+      '.agents/skills/bootstrap-repo',
+      'config/zap',
+    ]) {
+      assert.ok(!exists(gone), gone);
+    }
+    assert.ok(exists('AGENTS.md') && exists('.github/prompts') && exists('src/pages'));
+    assert.ok(exists('.agents/skills/accessibility-checks'));
+    skillsOk(['copilot']);
+    assert.ok(exists('.github/prompts/debug-test.prompt.md'));
+    assert.ok(!exists('.github/prompts/setup-a11y.prompt.md'));
+  });
+
+  it('API-only + Codex-only', () => {
+    run(['--agents=codex', '--api-only', '--no-a11y', '--no-zap']);
+    for (const gone of [
+      'src/pages',
+      '.agents/skills/pom-reviewer',
+      '.agents/skills/accessibility-checks',
+      '.claude',
+      '.github/prompts',
+    ]) {
+      assert.ok(!exists(gone), gone);
+    }
+    assert.ok(exists('AGENTS.md') && exists('src/tests/api/health.spec.ts'));
+    skillsOk(['codex']);
+    assert.ok(
+      !fs
+        .readFileSync(path.join(root, 'AGENTS.md'), 'utf8')
+        .includes('(.agents/skills/pom-reviewer/')
+    );
+  });
+
+  it('Lead/Worker: delegate-to-claude survives only with both claude and codex', () => {
+    run(['--agents=claude,codex']);
+    assert.ok(exists(`.agents/skills/${LEAD_WORKER_SKILL}`));
+    skillsOk(['claude', 'codex']);
+    for (const single of ['claude', 'codex', 'claude,copilot']) {
+      fs.rmSync(root, { recursive: true, force: true });
+      root = fs.mkdtempSync(path.join(os.tmpdir(), 'cleanup-matrix-'));
+      for (const rel of COPIED) {
+        fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+        fs.cpSync(path.join(REPO, rel), path.join(root, rel), { recursive: true });
+      }
+      fs.mkdirSync(path.join(root, '.agents/skills', LEAD_WORKER_SKILL), { recursive: true });
+      fs.writeFileSync(
+        path.join(root, '.agents/skills', LEAD_WORKER_SKILL, 'SKILL.md'),
+        `---\nname: ${LEAD_WORKER_SKILL}\ndescription: Worker.\n---\n`
+      );
+      run([`--agents=${single}`]);
+      assert.ok(!exists(`.agents/skills/${LEAD_WORKER_SKILL}`), single);
+    }
   });
 });

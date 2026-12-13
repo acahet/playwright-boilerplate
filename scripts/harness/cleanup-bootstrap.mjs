@@ -34,6 +34,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 export const SETUP_SKILLS = ['bootstrap-repo', 'setup-a11y', 'setup-zap-passive'];
 
+// Lead/worker skill: only meaningful when Claude (worker) and Codex (lead) are both kept.
+export const LEAD_WORKER_SKILL = 'delegate-to-claude';
+
 export const BROWSER_CATALOG = {
   chromium: 'Desktop Chrome',
   firefox: 'Desktop Firefox',
@@ -230,6 +233,9 @@ export function runCleanup({ root = ROOT, options, log = console.log }) {
     excludedPaths(agents).forEach(remove);
     if (!needsAgentsMd(agents)) {
       edit('CLAUDE.md', standaloneClaudeMd);
+    }
+    if (!(agents.includes('claude') && agents.includes('codex'))) {
+      remove(`.agents/skills/${LEAD_WORKER_SKILL}`);
     }
   }
 

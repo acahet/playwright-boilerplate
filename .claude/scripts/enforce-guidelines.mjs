@@ -13,9 +13,8 @@
 //   exit 2 -- block the tool call; stderr is fed back to the agent
 
 import fs from 'node:fs';
-import path from 'node:path';
 import { RULES } from '../../scripts/guideline-rules.mjs';
-import { isGuardPath, guardBlockMessage } from './guard-paths.mjs';
+import { isGuardPath, guardBlockMessage, toPosixRelative } from './guard-paths.mjs';
 
 // Applies one old_string -> new_string replacement the way Edit/MultiEdit would.
 function applyReplacement(content, oldString, newString, replaceAll) {
@@ -90,7 +89,7 @@ async function main() {
     return 2;
   }
 
-  const relPath = path.relative(process.cwd(), filePath).split(path.sep).join('/');
+  const relPath = toPosixRelative(filePath, process.cwd()) ?? filePath.replaceAll('\\', '/');
   const content = resultingContent(toolName, toolInput, filePath);
 
   const violations = RULES.filter((rule) => rule.pathTest(relPath) && rule.contentTest(content));
