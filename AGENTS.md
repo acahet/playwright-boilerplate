@@ -14,8 +14,12 @@ files directly.
 
 <!-- skills:start -->
 
+- [`a11y`](.agents/skills/a11y/SKILL.md) — Check a screen, component, or story for barriers a person hits, and read or draft the project's ACCESSIBILITY.md.
 - [`autonomous-task`](.agents/skills/autonomous-task/SKILL.md) — Mandatory state machine for any feature, test or bugfix request in this repository — search the local Graphify knowledge graph first, reuse and implement through create-page-object / refactor-spec / debug-test, close the work with static gates plus affected specs in a self-heal loop (max 5 attempts, failures compacted by the failure extractor), review with pom-reviewer, then write new artifacts back to the Graphify index.
 - [`create-page-object`](.agents/skills/create-page-object/SKILL.md) — Create a new Playwright page object (Locators/Actions/Page) and its first spec from the live application — explore the real UI first, capture every state including success, error, validation, loading and empty feedback, choose accessible locators, register the fixture, and verify with type check, lint, tests and the pom-reviewer skill.
+- [`ct-mbt`](.agents/skills/ct-mbt/SKILL.md) — Derive tests from a behavior model.
+- [`ct-qdo`](.agents/skills/ct-qdo/SKILL.md) — Place tests on the pyramid and in the pipeline.
+- [`ctal-ta`](.agents/skills/ctal-ta/SKILL.md) — Choose how to cover a function from a functional analysis — risk depth, domain, combinatorial, rules, scenarios, CRUD, and experience-based tests.
 - [`debug-test`](.agents/skills/debug-test/SKILL.md) — Triage a failing, flaky or unexpectedly behaving Playwright test — read the failure message, classify the failure mode (timeout on action/assertion/navigation, strict-mode violation, assertion mismatch, Zod validation error, network error, fixture/import error, order dependence), reproduce it narrowly, pick the right tool (UI Mode, Trace Viewer, headed run), and fix the cause without suppressing it.
 - [`discover-test-scenarios`](.agents/skills/discover-test-scenarios/SKILL.md) — Discover reusable Playwright entry flows and draft a reviewed test plan from a feature or ticket, optionally using local repositories and functional documents.
 - [`investigate-pr`](.agents/skills/investigate-pr/SKILL.md) — Investigate GitHub pull requests before review by gathering PR metadata, branch context, commits, changed files, diff, review comments, unresolved threads, and CI status.
