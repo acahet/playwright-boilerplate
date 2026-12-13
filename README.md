@@ -9,6 +9,16 @@ for your own application from day one instead of building the scaffolding first.
 It runs out of the box: a tiny local demo app is included, so `npm test` passes without any
 external account, database or server.
 
+## New Here? Start Here (Step-by-Step)
+
+Two paths, each a copy-paste walkthrough with exact commands, AI prompts and expected results:
+
+- **Path A: Brand-New Project** — clone, install, bootstrap with your AI assistant, verify (5 steps).
+- **Path B: Existing Playwright Repo or Monolith** — branch, copy the harness files without touching
+  your tests, adapt, verify (6 steps).
+
+👉 [Step-by-step guide (English)](docs/setup/SETUP.en.md) · [Guida passo-passo (Italiano)](docs/setup/SETUP.it.md)
+
 ## Quick Start & Graphify Setup (No MCP)
 
 Opening this repository in Claude Code, GitHub Copilot or Codex loads [AGENTS.md](AGENTS.md), the
