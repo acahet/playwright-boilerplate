@@ -31,6 +31,16 @@ If the service exposes the behavior, keep the API row. Do not apply the lowest-l
 | A distinct user journey                                                                    | One end-to-end test for that journey |
 | Behavior the basis does not specify                                                        | Exploratory session with a charter   |
 
+## Contract checks and mock drift (Playwright-native)
+
+All consumer contract verification uses Playwright `APIRequestContext` (`@api` / `@contract`) plus Zod schemas in `src/models/`. Mocked UI states use `fulfillWithContract(route, schema, payload, status?)` from `lib/api/contract-route.ts`, which runs `schema.parse(payload)` before `route.fulfill(...)`. Never introduce Pact or any third-party contract framework. Define consumer schemas with `.passthrough()` so extra provider fields do not break tests, while renamed, missing or mistyped consumer fields fail immediately.
+
+### Audit Existing Tests for Contract & Mock Improvements
+
+1. Flag raw `page.route()` mocks that use unvalidated JSON literals instead of `fulfillWithContract` / Zod schemas.
+2. Flag API specs that only assert `expect(res.ok()).toBeTruthy()` or `status()` without parsing the JSON body through a consumer Zod schema.
+3. Flag slow, multi-step UI E2E tests that only verify API field mapping or integration. Recommend a fast Playwright `request` schema check plus a schema-validated UI route mock.
+
 Manual tests do not repeat the automated ones. An API check of behavior the service exposes is not a repeat of a unit test. Fast checks run on the pull request. Slow or environment-heavy checks run on the build that can host them.
 
 Test data is generated or masked, and versioned with the tests. The environment matches the contract under test. The report names the build, what ran, what failed, and what was not run. A green run is not a pass when it used shared mutable data, ran on an environment that does not match, or skipped the risky layer.
