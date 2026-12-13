@@ -5,7 +5,7 @@ description: Place tests on the pyramid and in the pipeline. Use when the user r
 
 # Pyramid and pipeline
 
-Source practice: CT-QDO v1.0 (2026-04-17); attribution in `acahet/qa-practice-skills` NOTICE.md. Choose what to test with `ctal-ta` first.
+Source practice: CT-QDO v1.0 (2026-04-17). Choose what to test with `ctal-ta` first.
 
 ## Layers in this repository
 

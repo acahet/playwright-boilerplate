@@ -5,7 +5,7 @@ description: Derive tests from a behavior model. Use when the user runs /ct-mbt 
 
 # Model-based tests
 
-Source practice: CT-MBT v1.1 (2024-02-23); attribution in `acahet/qa-practice-skills` NOTICE.md. For a field, a rule, or CRUD with no lifecycle, use `ctal-ta` instead.
+Source practice: CT-MBT v1.1 (2024-02-23). For a field, a rule, or CRUD with no lifecycle, use `ctal-ta` instead.
 
 1. Name one test objective. One objective, one model.
 2. Draw a workflow (activities and decisions) or a state model (states, transitions, guards). Use Mermaid or an explicit list. Model the behavior, not the code and not the screen layout.

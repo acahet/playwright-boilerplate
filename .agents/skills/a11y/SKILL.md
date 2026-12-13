@@ -5,7 +5,7 @@ description: Check a screen, component, or story for barriers a person hits, and
 
 # Accessibility of the change
 
-Source practice: original; see `acahet/qa-practice-skills` NOTICE.md. In this repository, prefer the accessible locators the Constitution already asks for (`getByRole`, `getByLabel`) and assert names, roles and states through the page object. Hand coverage depth to `ctal-ta`. Hand the layer of an automated check to `ct-qdo`.
+Source practice: original. In this repository, prefer the accessible locators the Constitution already asks for (`getByRole`, `getByLabel`) and assert names, roles and states through the page object. Hand coverage depth to `ctal-ta`. Hand the layer of an automated check to `ct-qdo`.
 
 GitHub recognizes `ACCESSIBILITY.md` in `.github/`, the repository root, then `docs/`, and an organization `.github` repository can supply one. That file is the project record. It is not a conformance claim by itself.
 

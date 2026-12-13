@@ -5,7 +5,7 @@ description: Choose how to cover a function from a functional analysis — risk 
 
 # Cover functionality
 
-Source practice: CTAL-TA v4.0 (2025-05-02); attribution in `acahet/qa-practice-skills` NOTICE.md.
+Source practice: CTAL-TA v4.0 (2025-05-02).
 
 ## Oracle rules (anti-hallucination)
 
