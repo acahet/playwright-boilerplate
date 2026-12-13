@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isGuardPath,
+  toPosixRelative,
   toRepoRelative,
   guardBlockMessage,
 } from '../../.claude/scripts/guard-paths.mjs';
@@ -47,6 +48,31 @@ describe('isGuardPath', () => {
 describe('toRepoRelative', () => {
   it('returns null outside the repository', () => {
     assert.equal(toRepoRelative('/tmp/x', POSIX_ROOT), null);
+  });
+});
+
+describe('toPosixRelative', () => {
+  it('normalizes Windows paths to repo-relative POSIX, keeping case', () => {
+    assert.equal(
+      toPosixRelative('C:\\repo\\src\\pages\\LoginPage.ts', 'C:\\repo'),
+      'src/pages/LoginPage.ts'
+    );
+    assert.equal(
+      toPosixRelative('c:/REPO/src//pages/./LoginPage.ts', 'C:\\repo\\'),
+      'src/pages/LoginPage.ts'
+    );
+    assert.equal(toPosixRelative('src\\pages\\LoginPage.ts', 'C:\\repo'), 'src/pages/LoginPage.ts');
+  });
+
+  it('returns null for Windows paths outside the repository', () => {
+    assert.equal(toPosixRelative('D:\\repo\\src\\a.ts', 'C:\\repo'), null);
+    assert.equal(toPosixRelative('C:\\repository\\a.ts', 'C:\\repo'), null);
+  });
+
+  it('feeds the guideline rules the same path on every OS', async () => {
+    const { RULES } = await import('../../scripts/guideline-rules.mjs');
+    const rel = toPosixRelative('C:\\repo\\src\\pages\\LoginPage.ts', 'C:\\repo');
+    assert.ok(RULES.some((rule) => rule.pathTest(rel)));
   });
 });
 

@@ -14,8 +14,9 @@ const normalize = (value) => value.replaceAll('\\', '/').replace(/\/+/g, '/');
 const isAbsolutePath = (value) => value.startsWith('/') || /^[a-z]:\//i.test(value);
 
 // Repo-relative POSIX path of `filePath` (absolute or relative, `\` or `/` separators), or null
-// when it points outside `cwd`. Lower-cased because Windows file systems ignore case.
-export function toRepoRelative(filePath, cwd) {
+// when it points outside `cwd`. Case is preserved; the root is matched case-insensitively because
+// Windows file systems ignore case. Works the same on any host OS, unlike path.relative.
+export function toPosixRelative(filePath, cwd) {
   const file = normalize(filePath);
   const root = normalize(cwd).replace(/\/$/, '');
   let relative = file;
@@ -23,7 +24,7 @@ export function toRepoRelative(filePath, cwd) {
     if (!file.toLowerCase().startsWith(`${root.toLowerCase()}/`)) return null;
     relative = file.slice(root.length + 1);
   }
-  const collapsed = relative
+  return relative
     .split('/')
     .reduce((parts, part) => {
       if (part === '..') parts.pop();
@@ -31,7 +32,11 @@ export function toRepoRelative(filePath, cwd) {
       return parts;
     }, [])
     .join('/');
-  return collapsed.toLowerCase();
+}
+
+// Lower-cased variant used for guard matching.
+export function toRepoRelative(filePath, cwd) {
+  return toPosixRelative(filePath, cwd)?.toLowerCase() ?? null;
 }
 
 export function isGuardPath(filePath, cwd) {
