@@ -214,23 +214,16 @@ installati ma non usati.
 
 ## Integrazione continua
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) viene eseguito sui push su `main`, `ui-a11y` e `ui-a11y-dast`, sulle
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) viene eseguito sui push su `main`, sulle
 pull request e su richiesta. Controlla i tipi, esegue il lint, verifica le linee guida del repository, lancia gli unit test, verifica la formattazione, controlla
 che gli entry point delle skill AI siano sincronizzati, verifica che il tag dell'immagine Playwright corrisponda alla versione fissata di `@playwright/test`, lancia tutti i test sui browser e carica il
 report HTML come artifact. Non richiede secret né servizi esterni.
 
-## Varianti
+## Capacità opzionali
 
-Il template è distribuito come tre branch sovrapposti; scegli quello adatto alle esigenze del team.
-
-| Branch         | Cosa contiene                                                                             | Quando sceglierlo                                       |
-| -------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `main`         | Solo test UI: page object, fixture, tag, regole delle linee guida, skill AI **(sei qui)** | Servono solo test funzionali UI.                        |
-| `ui-a11y`      | `main` più le scansioni di accessibilità axe-core e la skill `a11y-reviewer`              | Vuoi verificare anche l'accessibilità di ogni stato UI. |
-| `ui-a11y-dast` | `ui-a11y` più la suite di scansione passiva OWASP ZAP                                     | Vuoi anche la scansione di sicurezza passiva (DAST).    |
-
-Regola di manutenzione: correggi e modifica le parti condivise solo su `main`, poi unisci `main` in
-`ui-a11y` e `ui-a11y` in `ui-a11y-dast`, in questo ordine.
+`main` è l'unica fonte di verità. Accessibilità (axe-core) e scansione passiva ZAP sono opzionali
+tramite le skill `setup-a11y` e `setup-zap-passive`, scelte durante l'esecuzione una tantum di
+[`bootstrap-repo`](.agents/skills/bootstrap-repo/SKILL.md) (e ripulite da `npm run setup:cleanup`).
 
 ## Skill per gli assistenti AI
 
