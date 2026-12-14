@@ -37,7 +37,9 @@ Per aprire o aggiornare la pull request di rilascio, seleziona **Actions → Rel
 su `main`. Per il primo rilascio, `bootstrap-sha` indica il commit che ha fissato la versione 1.0.0.
 Le modifiche incompatibili precedenti non incidono sul calcolo della nuova versione.
 Prettier lascia invariato il file `CHANGELOG.md` generato da release-please nella radice del progetto.
-Dopo il merge, esegui di nuovo **Release** su `main` per creare il tag e pubblicare il rilascio su GitHub.
+Il merge della pull request di rilascio aggiorna `.release-please-manifest.json` su `main` e avvia
+**Release**, che crea il tag e pubblica automaticamente il rilascio su GitHub. Solo le esecuzioni
+manuali possono aprire o aggiornare una pull request di rilascio.
 
 ## Requisiti
 
