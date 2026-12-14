@@ -22,8 +22,11 @@ senza bisogno di account esterni, database o server attivi.
   [Zod](https://zod.dev), segnalando subito con un messaggio chiaro eventuali valori mancanti o non validi.
 - **Supporto multi-browser**: configurato di default per Chromium, Firefox e WebKit.
 - **Qualità del codice**: ESLint, Prettier, TypeScript in modalità `strict` e hook pre-commit con
-  Husky e `lint-staged`.
+  Husky e `lint-staged`. Prima di ogni commit, l’hook esegue `npm run format` sui file aggiunti
+  all’area di staging.
 - **Pronto per la CI**: include un workflow GitHub Actions per eseguire controlli statici e test sui browser.
+  La CI esegue `npm run format` sull’intero repository, anche per le pull request aperte da Copilot.
+  Se la formattazione modifica file tracciati da Git, il controllo fallisce e mostra le differenze.
 - **Ottimizzato per gli assistenti AI**: linee guida condivise in
   [docs/ai/repository-guidelines.md](docs/ai/repository-guidelines.md) (in inglese) e
   [skill](#skill-per-gli-assistenti-ai) riutilizzabili per Claude Code, GitHub Copilot e Codex.

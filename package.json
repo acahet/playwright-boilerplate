@@ -28,7 +28,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "type:check": "tsc --noEmit",
-    "format": "prettier --write .",
+    "format": "node scripts/format.mjs",
     "format:check": "prettier --check .",
     "prepare": "husky",
     "ai:skills:sync": "node scripts/sync-ai-skills.mjs",
@@ -42,9 +42,9 @@
   "lint-staged": {
     "*.{ts,js,mjs}": [
       "eslint --fix",
-      "prettier --write"
+      "npm run format --"
     ],
-    "*.{json,md,yml}": "prettier --write"
+    "!(*.ts|*.js|*.mjs)": "npm run format --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
