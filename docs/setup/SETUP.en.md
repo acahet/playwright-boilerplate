@@ -10,7 +10,7 @@ Pick **one** playbook and follow it top to bottom. Every command is meant to be 
 | Time                | ~10 minutes                    | ~20 minutes                                                     |
 | Your existing tests | none                           | stay untouched                                                  |
 
-Prerequisites: Node.js 20+, npm, git, and one AI assistant (GitHub Copilot, Claude Code or Codex).
+Prerequisites: Node.js 22.x (22.18+) or 24+, npm, git, and one AI assistant (GitHub Copilot, Claude Code or Codex).
 Optional: [`uv`](https://docs.astral.sh/uv/) for the local tools in A3.
 
 ---
@@ -108,8 +108,8 @@ mkdir -p docs scripts
 cp -r "$BP/.agents" "$BP/.claude" .
 cp -r "$BP/docs/ai" docs/
 cp -r "$BP/scripts/harness" scripts/
-cp "$BP/scripts/sync-ai-skills.mjs" "$BP/scripts/check-ai-skills.mjs" "$BP/scripts/check-browser-install.mjs" scripts/
-cp "$BP/scripts/ai-agents.mjs" "$BP/scripts/check-guidelines.mjs" "$BP/scripts/guideline-rules.mjs" scripts/
+cp "$BP/scripts/sync-ai-skills.ts" "$BP/scripts/check-ai-skills.ts" "$BP/scripts/check-browser-install.ts" scripts/
+cp "$BP/scripts/ai-agents.ts" "$BP/scripts/json.ts" "$BP/scripts/check-guidelines.mjs" "$BP/scripts/guideline-rules.mjs" scripts/
 cp -r "$BP/config" . && cp "$BP/AGENTS.md" "$BP/CLAUDE.md" .
 ```
 
@@ -119,6 +119,8 @@ cp -r "$BP/config" . && cp "$BP/AGENTS.md" "$BP/CLAUDE.md" .
 The `npm run` scripts (`ai:skills:sync`, `ai:skills:check`, `setup:cleanup`, `browser:check`,
 `guidelines:check`, `verify:agent`) live in the boilerplate's `package.json`: add the ones you want
 to **your** `package.json` by hand, pointing at the files you copied.
+
+The scripts use native TypeScript. In the package that owns `scripts/`, merge `"#scripts/*": "./scripts/*"` into the `imports` field of `package.json`. If that package uses CommonJS, give `scripts/` its own ESM package scope with `{"type":"module","imports":{"#scripts/*":"./*"}}` in `scripts/package.json`.
 
 ### B3. Link external specifications and the frontend (optional)
 

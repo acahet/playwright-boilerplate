@@ -10,7 +10,7 @@ Scegli **un solo** playbook e seguilo dall'inizio alla fine. Ogni comando va cop
 | Tempo stimato  | ~10 minuti                       | ~20 minuti                                     |
 | Test esistenti | Nessuno                          | Restano intatti                                |
 
-Prerequisiti: Node.js 20+, npm, git e un assistente AI (GitHub Copilot, Claude Code o Codex).
+Prerequisiti: Node.js 22.x (da 22.18) o 24+, npm, git e un assistente AI (GitHub Copilot, Claude Code o Codex).
 Opzionale: [`uv`](https://docs.astral.sh/uv/) per gli strumenti locali del passaggio A3.
 
 ---
@@ -98,8 +98,8 @@ mkdir -p docs scripts
 cp -r "$BP/.agents" "$BP/.claude" .
 cp -r "$BP/docs/ai" docs/
 cp -r "$BP/scripts/harness" scripts/
-cp "$BP/scripts/sync-ai-skills.mjs" "$BP/scripts/check-ai-skills.mjs" "$BP/scripts/check-browser-install.mjs" scripts/
-cp "$BP/scripts/ai-agents.mjs" "$BP/scripts/check-guidelines.mjs" "$BP/scripts/guideline-rules.mjs" scripts/
+cp "$BP/scripts/sync-ai-skills.ts" "$BP/scripts/check-ai-skills.ts" "$BP/scripts/check-browser-install.ts" scripts/
+cp "$BP/scripts/ai-agents.ts" "$BP/scripts/json.ts" "$BP/scripts/check-guidelines.mjs" "$BP/scripts/guideline-rules.mjs" scripts/
 cp -r "$BP/config" . && cp "$BP/AGENTS.md" "$BP/CLAUDE.md" .
 ```
 
@@ -107,6 +107,8 @@ cp -r "$BP/config" . && cp "$BP/AGENTS.md" "$BP/CLAUDE.md" .
 > I comandi qui sopra non toccano questi file: evita di copiarli dal boilerplate.
 
 Gli script `npm run` (`ai:skills:sync`, `ai:skills:check`, `setup:cleanup`, `browser:check`, `guidelines:check`, `verify:agent`) sono definiti nel `package.json` del boilerplate: copia manualmente nel **tuo** `package.json` quelli che ti servono, assicurandoti che puntino ai file appena importati.
+
+Gli script usano TypeScript nativo. Aggiungi `"#scripts/*": "./scripts/*"` al campo `imports` del `package.json` che contiene `scripts/`. Se il progetto usa CommonJS, configura gli script come moduli ESM inserendo `{"type":"module","imports":{"#scripts/*":"./*"}}` in `scripts/package.json`.
 
 ### B3. Collega specifiche esterne e repository frontend (opzionale)
 

@@ -32,7 +32,7 @@ export const a11yTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] as const;
 
 ## 4. Typed fixture
 
-In the project's fixture file (`lib/fixtures/base.ts` here; in an existing repo, the file that calls `mergeTests` or `test.extend`), add a fixture extension and include it in `mergeTests`. `scripts/harness/cleanup-bootstrap.mjs --no-a11y` knows how to undo exactly this shape:
+In the project's fixture file (`lib/fixtures/base.ts` here; in an existing repo, the file that calls `mergeTests` or `test.extend`), add a fixture extension and include it in `mergeTests`. `scripts/harness/cleanup-bootstrap.ts --no-a11y` knows how to undo exactly this shape:
 
 ```ts
 import AxeBuilder from '@axe-core/playwright';
@@ -55,7 +55,7 @@ export const test = mergeTests(pages, failureContext, accessibility);
 
 ## 6. Functional helpers
 
-Create `lib/a11y/functional-checks.ts` (imported as `@lib/a11y/functional-checks`; `scripts/harness/cleanup-bootstrap.mjs --no-a11y` removes `lib/a11y`). Helpers take page-object locators and never build selectors themselves:
+Create `lib/a11y/functional-checks.ts` (imported as `@lib/a11y/functional-checks`; `scripts/harness/cleanup-bootstrap.ts --no-a11y` removes `lib/a11y`). Helpers take page-object locators and never build selectors themselves:
 
 ```ts
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';

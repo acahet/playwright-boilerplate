@@ -5,7 +5,7 @@ const ARIA_TIMEOUT_MS = 2_000;
 const ARIA_MAX_CHARS = 20_000;
 
 // Runs after every test. On failure it attaches the page's ARIA tree as `error-context`, the
-// attachment scripts/harness/failure-extractor.mjs reads, unless one is already attached.
+// attachment scripts/harness/failure-extractor.ts reads, unless one is already attached.
 const failureContext = playwrightTest.extend<{ ariaSnapshotOnFailure: void }>({
   ariaSnapshotOnFailure: [
     async ({ page }, use, testInfo) => {

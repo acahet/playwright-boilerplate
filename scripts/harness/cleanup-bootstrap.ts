@@ -18,17 +18,19 @@
 //
 // Always removes the one-time setup skills (bootstrap-repo, setup-a11y, setup-zap-passive). Run
 // them first when you want what they install. Idempotent; flags you omit change nothing.
+import { parseObject, isStringMap } from '#scripts/json.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  type Agent,
   excludedPaths,
   needsAgentsMd,
   parseAgents,
   readProfile,
   serializeAgents,
   writeProfile,
-} from '../ai-agents.mjs';
+} from '#scripts/ai-agents.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -44,6 +46,20 @@ export const BROWSER_CATALOG = {
   'pixel-7': 'Pixel 7',
   'iphone-15': 'iPhone 15',
 };
+type Browser = keyof typeof BROWSER_CATALOG;
+interface Options {
+  agents?: Agent[];
+  browsers?: Browser[];
+  apiOnly: boolean;
+  a11y: boolean;
+  zap: boolean;
+  graphify: boolean;
+  dryRun: boolean;
+}
+interface PackageConfig {
+  scripts: Record<string, string>;
+  devDependencies: Record<string, string>;
+}
 const DESKTOP_BROWSERS = ['chromium', 'firefox', 'webkit'];
 
 export const API_PROJECT = 'api';
@@ -52,12 +68,9 @@ const PLAYWRIGHT_CONFIG = 'playwright.config.ts';
 const CI_WORKFLOW = '.github/workflows/ci.yml';
 const FIXTURE_FILE = 'lib/fixtures/base.ts';
 
-/**
- * @param {string} value e.g. "chromium,firefox", "all-desktop", "chromium,Pixel 7,iPhone 15"
- * @returns {string[]} catalog names in catalog order
- */
-export function parseBrowsers(value) {
-  const names = new Set();
+/** Normalize aliases such as all-desktop and Pixel 7 into catalog order. */
+export function parseBrowsers(value: string) {
+  const names = new Set<string>();
   for (const raw of String(value).split(',')) {
     const token = raw
       .trim()
@@ -75,11 +88,11 @@ export function parseBrowsers(value) {
     }
   }
   if (names.size === 0) throw new Error('--browsers needs at least one browser');
-  return Object.keys(BROWSER_CATALOG).filter((name) => names.has(name));
+  return Object.keys(BROWSER_CATALOG).filter((name): name is Browser => names.has(name));
 }
 
-export function parseArgs(argv) {
-  const options = {
+export function parseArgs(argv: string[]) {
+  const options: Options = {
     agents: undefined,
     browsers: undefined,
     apiOnly: false,
@@ -98,7 +111,7 @@ export function parseArgs(argv) {
     else if (arg === '--dry-run') options.dryRun = true;
     else
       throw new Error(
-        `Unknown option "${arg}". See the header of scripts/harness/cleanup-bootstrap.mjs`
+        `Unknown option "${arg}". See the header of scripts/harness/cleanup-bootstrap.ts`
       );
   }
   if (options.apiOnly && options.browsers) {
@@ -112,7 +125,7 @@ export function parseArgs(argv) {
 
 // ---- pure text transforms (each returns the input unchanged when there is nothing to do) ----
 
-export function pruneBrowsersInConfig(source, names) {
+export function pruneBrowsersInConfig(source: string, names: Browser[]) {
   const block = names
     .map((name) => `  { name: '${name}', device: '${BROWSER_CATALOG[name]}' },`)
     .join('\n');
@@ -125,7 +138,7 @@ export function pruneBrowsersInConfig(source, names) {
   );
 }
 
-export function apiOnlyConfig(source) {
+export function apiOnlyConfig(source: string) {
   return source
     .replace('import { defineConfig, devices } from', 'import { defineConfig } from')
     .replace(/import \{ storageStatePath \} from '@lib\/auth';\n/, '')
@@ -136,11 +149,11 @@ export function apiOnlyConfig(source) {
     );
 }
 
-export function stripZapProxy(source) {
+export function stripZapProxy(source: string) {
   return source.replace(/^.*ZAP_PROXY_URL.*\n/gm, '');
 }
 
-export function pruneBrowsersInCi(source, projectNames) {
+export function pruneBrowsersInCi(source: string, projectNames: string[]) {
   return source.replace(/browser:\s*\[[^\]]*\]/, `browser: [${projectNames.join(', ')}]`);
 }
 
@@ -148,7 +161,7 @@ export function apiOnlyFixtures() {
   return `export { test, expect } from '@playwright/test';\n`;
 }
 
-export function stripA11yFixture(source) {
+export function stripA11yFixture(source: string) {
   return source
     .replace(/import AxeBuilder from '@axe-core\/playwright';\n/, '')
     .replace(/import \{ a11yTags \} from '@config\/a11y\.config';\n/, '')
@@ -156,7 +169,7 @@ export function stripA11yFixture(source) {
     .replace(/,\s*accessibility(?=\))/, '');
 }
 
-export function standaloneClaudeMd(source) {
+export function standaloneClaudeMd(source: string) {
   return source.replace(
     /Follow \[`AGENTS\.md`\]\(AGENTS\.md\)\.[\s\S]*?`\.agents\/skills\/`\./,
     'Read and follow [`docs/ai/repository-guidelines.md`](docs/ai/repository-guidelines.md), the\n' +
@@ -165,15 +178,18 @@ export function standaloneClaudeMd(source) {
 }
 
 /** Rebuilds package.json scripts: per-browser `test:<name>` entries match the chosen projects. */
-export function updatePackageJson(pkg, { browsers, apiOnly, a11y, zap }) {
-  const next = { ...pkg, scripts: {}, devDependencies: { ...pkg.devDependencies } };
-  const browserScript = (name) => `test:${name}`;
-  const isBrowserScript = (key) =>
+export function updatePackageJson(
+  pkg: PackageConfig,
+  { browsers, apiOnly, a11y, zap }: Pick<Options, 'browsers' | 'apiOnly' | 'a11y' | 'zap'>
+) {
+  const next: PackageConfig = { ...pkg, scripts: {}, devDependencies: { ...pkg.devDependencies } };
+  const browserScript = (name: string) => `test:${name}`;
+  const isBrowserScript = (key: string) =>
     Object.keys(BROWSER_CATALOG).some((n) => key === browserScript(n));
   const wanted = apiOnly ? [] : browsers;
   let emitted = wanted === undefined;
   const emit = () => {
-    for (const name of wanted) {
+    for (const name of wanted ?? []) {
       next.scripts[browserScript(name)] =
         `playwright test --project=${name} --grep-invert @destructive`;
     }
@@ -200,19 +216,27 @@ export function updatePackageJson(pkg, { browsers, apiOnly, a11y, zap }) {
 
 // ---- file operations ----
 
-export function runCleanup({ root = ROOT, options, log = console.log }) {
-  const changes = [];
-  const note = (message) => {
+export function runCleanup({
+  root = ROOT,
+  options,
+  log = console.log,
+}: {
+  root?: string;
+  options: Options;
+  log?: (message: string) => void;
+}) {
+  const changes: string[] = [];
+  const note = (message: string) => {
     changes.push(message);
     log(`${options.dryRun ? '[dry-run] ' : ''}${message}`);
   };
-  const abs = (rel) => path.join(root, rel);
-  const remove = (rel) => {
+  const abs = (rel: string) => path.join(root, rel);
+  const remove = (rel: string) => {
     if (!fs.existsSync(abs(rel))) return;
     if (!options.dryRun) fs.rmSync(abs(rel), { recursive: true, force: true });
     note(`removed ${rel}`);
   };
-  const edit = (rel, transform) => {
+  const edit = (rel: string, transform: (source: string) => string) => {
     if (!fs.existsSync(abs(rel))) return;
     const before = fs.readFileSync(abs(rel), 'utf8');
     const after = transform(before);
@@ -252,9 +276,10 @@ export function runCleanup({ root = ROOT, options, log = console.log }) {
   }
 
   // 4. Browsers and mobile emulation.
-  if (options.browsers) {
-    edit(PLAYWRIGHT_CONFIG, (source) => pruneBrowsersInConfig(source, options.browsers));
-    edit(CI_WORKFLOW, (source) => pruneBrowsersInCi(source, options.browsers));
+  const { browsers } = options;
+  if (browsers) {
+    edit(PLAYWRIGHT_CONFIG, (source) => pruneBrowsersInConfig(source, browsers));
+    edit(CI_WORKFLOW, (source) => pruneBrowsersInCi(source, browsers));
   }
 
   // 5. Accessibility.
@@ -285,13 +310,19 @@ export function runCleanup({ root = ROOT, options, log = console.log }) {
 
   // 8. package.json and the recorded profile.
   edit('package.json', (source) => {
-    const pkg = JSON.parse(source);
-    const updated = updatePackageJson(pkg, {
-      browsers: options.browsers,
-      apiOnly: options.apiOnly,
-      a11y: !removeA11y,
-      zap: options.zap,
-    });
+    const pkg = parseObject(source);
+    const { scripts, devDependencies = {} } = pkg;
+    if (!isStringMap(scripts) || !isStringMap(devDependencies))
+      throw new TypeError('Invalid scripts or devDependencies in package.json');
+    const updated = updatePackageJson(
+      { ...pkg, scripts, devDependencies },
+      {
+        browsers: options.browsers,
+        apiOnly: options.apiOnly,
+        a11y: !removeA11y,
+        zap: options.zap,
+      }
+    );
     return `${JSON.stringify(updated, null, 2)}\n`;
   });
 
@@ -313,7 +344,7 @@ export function runCleanup({ root = ROOT, options, log = console.log }) {
   return changes;
 }
 
-function writeStarterApiSpec(root, note) {
+function writeStarterApiSpec(root: string, note: (message: string) => void) {
   const rel = 'src/tests/api/health.spec.ts';
   if (fs.existsSync(path.join(root, rel))) return;
   fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
@@ -330,7 +361,7 @@ test('health endpoint responds', async ({ request }) => {
   note(`created ${rel}`);
 }
 
-export function nextSteps(options) {
+export function nextSteps(options: Options) {
   const steps = ['npm run ai:skills:sync'];
   if (!options.a11y) steps.push('npm install   # refreshes package-lock.json');
   steps.push('npm run format', 'npm run verify:agent');
@@ -342,7 +373,7 @@ function main() {
   try {
     options = parseArgs(process.argv.slice(2));
   } catch (error) {
-    console.error(`setup:cleanup: ${error.message}`);
+    console.error(`setup:cleanup: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
   const changes = runCleanup({ options });

@@ -37,7 +37,7 @@ npm run verify:agent
 
 `graphify extract .` writes the knowledge graph to `graphify-out/` (`GRAPH_REPORT.md`,
 `graph.json`). Agents query it with `graphify query`, `graphify path` and `graphify explain`, and
-`graphify update .` refreshes it (`graphify-sync.mjs` runs it for you when the CLI is installed).
+`graphify update .` refreshes it (`graphify-sync.ts` runs it for you when the CLI is installed).
 
 Starter prompts (paste into your assistant):
 
@@ -55,7 +55,7 @@ Starter prompts (paste into your assistant):
 3. **Diagnose** (`debug-test`):
 
    > Use `debug-test` on `<spec path>`. Run it with `--reporter=json`, summarise it with
-   > `node scripts/harness/failure-extractor.mjs`, and fix the cause without loosening any assertion.
+   > `node scripts/harness/failure-extractor.ts`, and fix the cause without loosening any assertion.
 
 How the guardrails work (Claude Code hooks in `.claude/settings.json`; the same rules also run in
 `npm run guidelines:check`, the pre-commit hook and CI for every assistant):
@@ -89,7 +89,7 @@ How the guardrails work (Claude Code hooks in `.claude/settings.json`; the same 
 
 ## Requirements
 
-- Node.js 22 or newer
+- Node.js 22.18+ on the 22.x line, or Node.js 24+ (native TypeScript, no build step)
 - npm
 
 ## Quick start
@@ -353,15 +353,15 @@ write-back.
 | Piece                                      | What it does                                                                                                                                                                                                                                      |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run verify:agent`                     | Fail-fast gates: guidelines, types, lint, format, unit tests, then only the changed specs                                                                                                                                                         |
-| `scripts/harness/failure-extractor.mjs`    | Turns a Playwright JSON report into one short summary per failed test (title, category, `file:line`, expected vs received). Feed it to the next fix attempt, not the raw report                                                                   |
-| `scripts/harness/graphify-sync.mjs`        | Lists the page objects, schemas, endpoints, data and troubleshooting notes a task changed, merges them into `.graphify/manifest.json` (skipped when `.graphify/` is missing), and runs `graphify update .` when `graphify-out/` and the CLI exist |
+| `scripts/harness/failure-extractor.ts`     | Turns a Playwright JSON report into one short summary per failed test (title, category, `file:line`, expected vs received). Feed it to the next fix attempt, not the raw report                                                                   |
+| `scripts/harness/graphify-sync.ts`         | Lists the page objects, schemas, endpoints, data and troubleshooting notes a task changed, merges them into `.graphify/manifest.json` (skipped when `.graphify/` is missing), and runs `graphify update .` when `graphify-out/` and the CLI exist |
 | PreToolUse guard (`.claude/settings.json`) | Claude Code blocks web search, web fetch and Playwright MCP navigation until the session has read or searched `.graphify/` (`.claude/scripts/enforce-graphify-first.mjs`)                                                                         |
 
 ```sh
 PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/report.json \
   npx playwright test <spec> --grep-invert @destructive --reporter=json
-node scripts/harness/failure-extractor.mjs test-results/report.json
-node scripts/harness/graphify-sync.mjs --markdown
+node scripts/harness/failure-extractor.ts test-results/report.json
+node scripts/harness/graphify-sync.ts --markdown
 ```
 
 The self-heal loop allows at most 5 attempts; after that the agent stops and reports instead of

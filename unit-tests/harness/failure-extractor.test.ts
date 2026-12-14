@@ -8,11 +8,27 @@ import {
   cleanError,
   extractAriaSnapshot,
   summarizeReport,
-} from '../../scripts/harness/failure-extractor.mjs';
+} from '#scripts/harness/failure-extractor.ts';
 
 const CWD = '/repo';
 
-function report({ message, status = 'failed', tags = ['smoke'], attachments = [], location } = {}) {
+function report({
+  message,
+  status = 'failed',
+  tags = ['smoke'],
+  attachments = [],
+  location,
+  title = 'shows the heading',
+  outcome = 'unexpected',
+}: {
+  message?: string;
+  status?: string;
+  tags?: string[];
+  attachments?: Parameters<typeof extractAriaSnapshot>[0];
+  location?: { file: string; line: number };
+  title?: string;
+  outcome?: string;
+} = {}) {
   return {
     suites: [
       {
@@ -23,13 +39,13 @@ function report({ message, status = 'failed', tags = ['smoke'], attachments = []
             title: 'Example page',
             specs: [
               {
-                title: 'shows the heading',
+                title,
                 file: 'ui/example/example.spec.ts',
                 line: 12,
                 tags,
                 tests: [
                   {
-                    status: 'unexpected',
+                    status: outcome,
                     results: [
                       {
                         status,
@@ -87,10 +103,11 @@ const LOCATOR_TIMEOUT = [
 describe('failure categories', () => {
   it('stay in sync with lib/reporting/failure-reasons.ts', () => {
     const source = fs.readFileSync('lib/reporting/failure-reasons.ts', 'utf8');
-    const parsed = {};
+    const parsed: Record<string, string[]> = {};
     for (const match of source.matchAll(
       /^ {2}(\w+): \{\s*category: '(\w+)',\s*severity: '(P\d)'/gm
     )) {
+      assert.ok(match[1] && match[2] && match[3]);
       parsed[match[1]] = [match[2], match[3]];
     }
     assert.deepEqual(parsed, FAILURE_CATEGORIES);
@@ -146,6 +163,7 @@ describe('cleanError', () => {
 describe('summarizeReport', () => {
   it('summarizes an assertion mismatch with tag, category and location', () => {
     const [summary] = summarizeReport(report({ message: ASSERTION }), { cwd: CWD });
+    assert.ok(summary);
     assert.match(summary, /^FAIL Example page › shows the heading @smoke/);
     assert.match(summary, /category: Functional \/ assertion \/ P2/);
     assert.match(summary, /at: src\/tests\/ui\/example\/example\.spec\.ts:14/);
@@ -162,6 +180,7 @@ describe('summarizeReport', () => {
       }),
       { cwd: CWD }
     );
+    assert.ok(summary);
     assert.match(summary, /@regression/);
     assert.match(summary, /category: Network \/ timeout \/ P2/);
     assert.match(summary, /at: ui\/example\/example\.spec\.ts:12/);
@@ -170,8 +189,7 @@ describe('summarizeReport', () => {
 
   it('skips passed and flaky tests', () => {
     assert.deepEqual(summarizeReport(report({ message: '', status: 'passed' }), { cwd: CWD }), []);
-    const flaky = report({ message: ASSERTION });
-    flaky.suites[0].suites[0].specs[0].tests[0].status = 'flaky';
+    const flaky = report({ message: ASSERTION, outcome: 'flaky' });
     assert.deepEqual(summarizeReport(flaky, { cwd: CWD }), []);
   });
 
@@ -185,6 +203,7 @@ describe('summarizeReport', () => {
       }),
       { cwd: CWD, readFile: () => markdown }
     );
+    assert.ok(summary);
     assert.match(summary, /aria:\n- heading "Hello" \[level=1\]/);
     assert.ok(!summary.includes('Test info'));
   });
@@ -204,6 +223,7 @@ describe('summarizeReport', () => {
       }),
       { cwd: CWD }
     );
+    assert.ok(summary);
     assert.ok(summary.length <= MAX_FAILURE_CHARS, String(summary.length));
     assert.ok(summary.length < 1500);
     assert.match(summary, /aria:\n- link "item"/);
@@ -211,9 +231,9 @@ describe('summarizeReport', () => {
   });
 
   it('caps a huge title and error even without an ARIA snapshot', () => {
-    const huge = report({ message: `Error: ${'x'.repeat(5000)}` });
-    huge.suites[0].suites[0].specs[0].title = 't'.repeat(3000);
+    const huge = report({ message: `Error: ${'x'.repeat(5000)}`, title: 't'.repeat(3000) });
     const [summary] = summarizeReport(huge, { cwd: CWD });
+    assert.ok(summary);
     assert.ok(summary.length < 1500);
   });
 });
