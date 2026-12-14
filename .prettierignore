@@ -1,5 +1,7 @@
 node_modules/
 package-lock.json
+# release-please generates the root changelog with its own Markdown formatting.
+/CHANGELOG.md
 .auth/
 test-results/
 playwright-report/

@@ -284,10 +284,13 @@ Versions follow [Semantic Versioning](https://semver.org) and are driven by
 
 - `feat:` bumps the minor version, `fix:` the patch, and `feat!:` / `BREAKING CHANGE:` the major.
   `docs:` and `chore:` are listed in the changelog without forcing a release on their own.
-- Every push to `main` opens or updates a **Release PR** that bumps `package.json`, updates
+- Run **Actions → Release → Run workflow** on `main` to open or update a **Release PR**.
+  Until the first release, `bootstrap-sha` marks the commit that established the 1.0.0 baseline.
+  Earlier breaking changes are excluded. The PR bumps `package.json` and updates
   [`CHANGELOG.md`](CHANGELOG.md) (Features, Bug Fixes, Documentation, Maintenance) and
   `boilerplateVersion` in [`config/project-profile.json`](config/project-profile.json).
-- Merging the Release PR creates the `vX.Y.Z` tag and GitHub release. Repositories bootstrapped from
+- Prettier leaves the generated root changelog unchanged. After merging the Release PR, run
+  **Release** again on `main` to create the tag and GitHub release. Repositories bootstrapped from
   this template can read `boilerplateVersion` to know which release they started from.
 
 > **Optional `RELEASE_PLEASE_TOKEN` secret.** Pull requests opened with the default `GITHUB_TOKEN`

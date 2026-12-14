@@ -31,6 +31,14 @@ senza bisogno di account esterni, database o server attivi.
   [docs/ai/repository-guidelines.md](docs/ai/repository-guidelines.md) (in inglese) e
   [skill](#skill-per-gli-assistenti-ai) riutilizzabili per Claude Code, GitHub Copilot e Codex.
 
+## Rilasci
+
+Per aprire o aggiornare la pull request di rilascio, seleziona **Actions → Release → Run workflow**
+su `main`. Per il primo rilascio, `bootstrap-sha` indica il commit che ha fissato la versione 1.0.0.
+Le modifiche incompatibili precedenti non incidono sul calcolo della nuova versione.
+Prettier lascia invariato il file `CHANGELOG.md` generato da release-please nella radice del progetto.
+Dopo il merge, esegui di nuovo **Release** su `main` per creare il tag e pubblicare il rilascio su GitHub.
+
 ## Requisiti
 
 - Node.js 22 o superiore
