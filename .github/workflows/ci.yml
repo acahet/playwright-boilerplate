@@ -22,7 +22,7 @@ jobs:
           - lint
           - guidelines:check
           - test:unit
-          - format:check
+          - format
           - ai:skills:check
           - playwright:image:check
     steps:
@@ -32,7 +32,7 @@ jobs:
           node-version: 22
           cache: npm
       # The remaining checks use only Node built-ins and repository files.
-      - if: matrix.check == 'type:check' || matrix.check == 'lint' || matrix.check == 'format:check'
+      - if: matrix.check == 'type:check' || matrix.check == 'lint' || matrix.check == 'format'
         run: npm ci
       - if: matrix.check == 'test:unit'
         run: |
@@ -40,7 +40,11 @@ jobs:
           npm run test:unit
       - if: matrix.check != 'test:unit'
         id: check
-        run: npm run ${{ matrix.check }}
+        run: |
+          npm run ${{ matrix.check }}
+          if [ "${{ matrix.check }}" = format ]; then
+            git diff --exit-code
+          fi
       - if: ${{ !cancelled() && steps.check.outcome != 'skipped' }}
         run: echo "### ${{ matrix.check }} — ${{ steps.check.outcome }}" >> "$GITHUB_STEP_SUMMARY"
 

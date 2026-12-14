@@ -81,7 +81,8 @@ How the guardrails work (Claude Code hooks in `.claude/settings.json`; the same 
   startup, so a missing or malformed value fails fast with a clear message.
 - **Cross-browser**: Chromium, Firefox and WebKit by default.
 - **Quality tooling**: ESLint, Prettier, strict TypeScript, and a Husky pre-commit hook with
-  lint-staged.
+  lint-staged. The hook runs `npm run format` on staged files. CI runs it across the repository
+  and fails with a diff if formatting changes tracked files, including on Copilot pull requests.
 - **CI ready**: a GitHub Actions workflow for checks and browser tests.
 - **AI-assistant friendly**: shared guidelines in [docs/ai/repository-guidelines.md](docs/ai/repository-guidelines.md)
   and reusable [skills](#ai-assistant-skills) for Claude Code, GitHub Copilot and Codex.
