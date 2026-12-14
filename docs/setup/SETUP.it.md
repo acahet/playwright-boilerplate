@@ -4,11 +4,11 @@
 
 Scegli **un solo** playbook e seguilo dall'inizio alla fine. Ogni comando va copiato e incollato così com'è.
 
-|                       | Playbook A                                    | Playbook B                                           |
-| --------------------- | --------------------------------------------- | ---------------------------------------------------- |
-| Scenario              | Nuovo repository di test da zero              | Repository Playwright già esistente o monolite       |
-| Tempo stimato         | ~10 minuti                                    | ~20 minuti                                           |
-| Test esistenti        | Nessuno                                       | Restano intatti                                      |
+|                | Playbook A                       | Playbook B                                     |
+| -------------- | -------------------------------- | ---------------------------------------------- |
+| Scenario       | Nuovo repository di test da zero | Repository Playwright già esistente o monolite |
+| Tempo stimato  | ~10 minuti                       | ~20 minuti                                     |
+| Test esistenti | Nessuno                          | Restano intatti                                |
 
 Prerequisiti: Node.js 20+, npm, git e un assistente AI (GitHub Copilot, Claude Code o Codex).
 Opzionale: [`uv`](https://docs.astral.sh/uv/) per gli strumenti locali del passaggio A3.
@@ -150,9 +150,9 @@ L'output di `git diff` deve elencare esclusivamente i file dell'harness, senza a
 
 ## Risoluzione dei problemi
 
-| Problema                                          | Soluzione                                                                                                                                      |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `browser:check` segnala un browser mancante       | Esegui il comando esatto mostrato nel terminale (ad es. `npx playwright install chromium`).                                                    |
+| Problema                                          | Soluzione                                                                                                                                                      |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `browser:check` segnala un browser mancante       | Esegui il comando esatto mostrato nel terminale (ad es. `npx playwright install chromium`).                                                                    |
 | `graphify: command not found`                     | Puoi ignorarlo: gli agenti usano in alternativa `.graphify/manifest.json` e `Glob`/`Grep`. Per installarlo: `uv tool install graphifyy && graphify extract .`. |
-| `ai:skills:check` fallisce dopo modifiche manuali | Non modificare i file generati automaticamente. Modifica `.agents/skills/<nome>/SKILL.md` e poi lancia `npm run ai:skills:sync`.               |
-| Hai mantenuto moduli che non ti servono           | Riesegui lo script di pulizia, ad es. `npm run setup:cleanup -- --no-zap --no-a11y --dry-run`, e poi rilancialo senza `--dry-run`. Il comando è idempotente. |
+| `ai:skills:check` fallisce dopo modifiche manuali | Non modificare i file generati automaticamente. Modifica `.agents/skills/<nome>/SKILL.md` e poi lancia `npm run ai:skills:sync`.                               |
+| Hai mantenuto moduli che non ti servono           | Riesegui lo script di pulizia, ad es. `npm run setup:cleanup -- --no-zap --no-a11y --dry-run`, e poi rilancialo senza `--dry-run`. Il comando è idempotente.   |
