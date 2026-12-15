@@ -10,6 +10,7 @@ import {
   apiOnlyConfig,
   parseArgs,
   parseBrowsers,
+  parseLayers,
   pruneBrowsersInCi,
   pruneBrowsersInConfig,
   LEAD_WORKER_SKILL,
@@ -78,6 +79,36 @@ describe('parseArgs', () => {
     assert.equal(options.apiOnly, true);
     assert.equal(options.a11y, false);
     assert.throws(() => parseArgs(['--api-only', '--browsers=chromium']), /mutually exclusive/);
+  });
+
+  it('maps --api-only to --layers=api,contract', () => {
+    const options = parseArgs(['--api-only']);
+    assert.deepEqual(options.layers, ['api', 'contract']);
+    assert.equal(options.apiOnly, true);
+    assert.equal(options.a11y, false);
+  });
+
+  it('derives the legacy switches from --layers', () => {
+    const options = parseArgs(['--layers=ui,api,contract,a11y']);
+    assert.deepEqual([options.apiOnly, options.a11y, options.zap], [false, true, false]);
+    assert.deepEqual(options.prune, {
+      api: false,
+      contract: false,
+      zapPassive: true,
+      zapActive: true,
+    });
+    assert.equal(parseArgs(['--layers=ui,zap-active']).zap, true);
+  });
+
+  it('validates layers and their combinations', () => {
+    assert.throws(() => parseLayers('ui,bogus'), /Unknown layer "bogus"/);
+    assert.throws(() => parseLayers('api,a11y'), /"a11y" requires the "ui" layer/);
+    assert.throws(() => parseLayers('api,mobile'), /"mobile" requires the "ui" layer/);
+    assert.throws(() => parseLayers(' , '), /at least one/);
+    assert.throws(() => parseArgs(['--layers=api', '--browsers=chromium']), /no browser/);
+    assert.throws(() => parseArgs(['--layers=ui', '--browsers=pixel-7']), /"mobile" layer is not/);
+    assert.throws(() => parseArgs(['--layers=ui,mobile', '--browsers=chromium']), /needs pixel-7/);
+    assert.throws(() => parseArgs(['--layers=ui', '--no-zap']), /cannot be combined/);
   });
 
   it('rejects unknown flags and agents', () => {
@@ -312,6 +343,40 @@ describe('runCleanup', () => {
       JSON.parse(fs.readFileSync(path.join(root, 'config/project-profile.json'), 'utf8')).apiOnly,
       true
     );
+  });
+
+  it('--layers=api,contract prunes UI, a11y, ZAP and records the layers', () => {
+    fs.mkdirSync(path.join(root, 'lib/api'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'lib/api/contract-route.ts'), '');
+    run(['--layers=api,contract']);
+    for (const gone of ['src/pages', 'src/tests/ui', 'config/zap', '.agents/skills/pom-reviewer']) {
+      assert.ok(!exists(gone), gone);
+    }
+    assert.ok(exists('lib/api/contract-route.ts') && exists('src/tests/api/health.spec.ts'));
+    const profile = JSON.parse(
+      fs.readFileSync(path.join(root, 'config/project-profile.json'), 'utf8')
+    );
+    assert.deepEqual(profile.layers, ['api', 'contract']);
+  });
+
+  it('--layers=ui,a11y prunes api, contract and ZAP layers but keeps UI and a11y', () => {
+    fs.mkdirSync(path.join(root, 'src/models'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'src/tests/api'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'src/models/user.ts'), '');
+    fs.mkdirSync(path.join(root, 'lib/api'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'lib/api/contract-route.ts'), '');
+    run(['--layers=ui,a11y']);
+    assert.ok(!exists('src/models') && !exists('src/tests/api'));
+    assert.ok(!exists('lib/api/contract-route.ts') && !exists('config/zap'));
+    assert.ok(exists('src/pages') && exists('.agents/skills/pom-reviewer'));
+    assert.ok(exists('.agents/skills/accessibility-checks'));
+  });
+
+  it('--layers keeps ZAP infrastructure when only zap-active is selected', () => {
+    run(['--layers=ui,zap-active']);
+    assert.ok(exists('config/zap'));
+    assert.ok(!exists('.github/workflows/zap-passive.yml'));
+    assert.ok(!exists('.agents/skills/accessibility-checks'));
   });
 
   it('removes ZAP and graphify on request', () => {

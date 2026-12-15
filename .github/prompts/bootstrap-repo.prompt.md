@@ -1,5 +1,5 @@
 ---
-description: 'One-time, interactive bootstrap that adopts this Playwright boilerplate for a project and prunes everything the project does not use — detects the topology (fresh boilerplate, existing Playwright repo, or monolith/frontend monorepo), asks which AI assistants, browsers and mobile emulation, and capabilities (UI page objects or API-only, accessibility, passive ZAP, graphify) to keep, runs setup-a11y / setup-zap-passive for the opted-in ones, then self-cleans with scripts/harness/cleanup-bootstrap.mjs. Use when the user asks to bootstrap, adopt, initialise or slim down this boilerplate in a new or existing repository.'
+description: 'One-time, interactive bootstrap that adopts this Playwright boilerplate for a project and prunes everything the project does not use — detects the topology (fresh boilerplate, existing Playwright repo, or monolith/frontend monorepo), asks which AI assistants, browsers and mobile emulation, and testing layers (ui, api, contract, a11y, mobile, zap-passive, zap-active), graphify to keep, runs setup-a11y / setup-zap-passive for the opted-in ones, then self-cleans with scripts/harness/cleanup-bootstrap.mjs. Use when the user asks to bootstrap, adopt, initialise or slim down this boilerplate in a new or existing repository.'
 agent: agent
 ---
 

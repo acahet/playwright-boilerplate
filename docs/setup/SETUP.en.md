@@ -53,14 +53,29 @@ Run the bootstrap-repo skill (/bootstrap-repo in Claude Code and Copilot, $boots
 This is a fresh standalone boilerplate. Ask me one question at a time, in this order:
 1. which AI assistants to keep (claude, copilot, codex, or a subset);
 2. which browsers and mobile emulation to keep (chromium, firefox, webkit, all-desktop, pixel-7, iphone-15);
-3. UI page objects or API-only;
-4. accessibility with axe-core (WCAG 2.1 AA) — if yes, run setup-a11y;
-5. passive ZAP security scan — if yes, run setup-zap-passive;
-6. whether to keep the graphify-out/ knowledge graph.
+3. which Testing Layers to keep (show me the full checklist first):
+   - ui — Browser UI end-to-end tests (src/pages/, POMs, pom-reviewer)
+   - api — Direct HTTP/REST API functional tests (APIRequestContext, src/models/)
+   - contract — Consumer contract & mock-drift checks (Zod .passthrough() + fulfillWithContract)
+   - a11y — WCAG 2.1 AA accessibility checks (axe-core; requires ui) — if kept, run setup-a11y
+   - mobile — Mobile viewport emulation (Pixel 7, iPhone 15; requires ui)
+   - zap-passive — CI-safe OWASP ZAP passive scan — if kept, run setup-zap-passive
+   - zap-active — Staging-only ZAP active scan + multi-role IDOR checks;
+4. whether to keep the graphify-out/ knowledge graph.
 Show me the exact `npm run setup:cleanup -- ...` command with --dry-run and wait for my approval.
 Then run it for real, run `npm run ai:skills:sync`, `npm run format` and `npm run verify:agent`,
 and summarise what was kept and removed.
 ```
+
+Concrete `--layers` presets the assistant will build the command from:
+
+```sh
+npm run setup:cleanup -- --layers=ui,api,contract,a11y                # full-stack web app
+npm run setup:cleanup -- --layers=api,contract                        # API only, no browser (old --api-only)
+npm run setup:cleanup -- --layers=ui,api,contract,a11y,zap-passive    # plus CI passive security scan
+```
+
+`--api-only` still works as an alias for `--layers=api,contract`. `a11y` and `mobile` require `ui`.
 
 When it finishes, the unused assistants, browsers, capabilities and the one-time skills
 (`bootstrap-repo`, `setup-a11y`, `setup-zap-passive`) are deleted, and your choices are stored in
@@ -145,7 +160,7 @@ This is an EXISTING Playwright repository (or a monolith: put Playwright under e
 configuration at the root). Do not rewrite my existing tests, src/, package.json scripts or
 playwright.config.* beyond what the skill requires. Map the skill to my real paths (testDir, the file
 that calls mergeTests/test.extend). Ask me one question at a time about assistants, browsers/mobile,
-UI vs API-only, accessibility (WCAG 2.1 AA) and passive ZAP, run setup-a11y / setup-zap-passive for
+the Testing Layers checklist (ui, api, contract, a11y, mobile, zap-passive, zap-active), run setup-a11y / setup-zap-passive for
 what I accept, show me `npm run setup:cleanup -- ... --dry-run` and wait for approval, then run it so
 the unused files and the one-time setup skills are deleted. Finish with `npm run ai:skills:sync`.
 ```
@@ -177,4 +192,4 @@ The diff should show only harness files, never your existing specs.
 | `browser:check` says a browser binary is missing | Run the exact command it prints, e.g. `npx playwright install chromium`.                                                                     |
 | `graphify: command not found`                    | Harmless: agents fall back to `.graphify/manifest.json` and `Glob`/`Grep`. Install later: `uv tool install graphifyy && graphify extract .`. |
 | `ai:skills:check` fails after you edited a skill | Never edit generated files. Edit `.agents/skills/<name>/SKILL.md`, then run `npm run ai:skills:sync`.                                        |
-| You kept modules you do not use                  | Re-run the pruning, e.g. `npm run setup:cleanup -- --no-zap --no-a11y --dry-run`, then again without `--dry-run`. It is idempotent.          |
+| You kept modules you do not use                  | Re-run the pruning, e.g. `npm run setup:cleanup -- --layers=ui,api,contract --dry-run`, then again without `--dry-run`. It is idempotent.    |

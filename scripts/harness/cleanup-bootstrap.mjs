@@ -9,10 +9,21 @@
 //   --browsers=<list>   Projects to keep: chromium, firefox, webkit, all-desktop, pixel-7,
 //                       iphone-15. Rewrites playwright.config.ts, the CI browser matrix and the
 //                       per-browser test:<name> scripts.
-//   --api-only          No UI: removes src/pages, UI specs, auth setup, the page fixtures and the
-//                       pom-reviewer skill; leaves a single `api` project.
-//   --no-a11y           Removes axe-core wiring, the a11y config/specs and the accessibility-checks skill.
-//   --no-zap            Removes ZAP config, scripts, workflow and the proxy routing.
+//   --layers=<list>     Testing layers to keep (comma-separated); everything else is pruned:
+//                         ui          Browser UI end-to-end tests (src/pages/, POMs, pom-reviewer)
+//                         api         Direct HTTP/REST API tests (APIRequestContext, src/models/)
+//                         contract    Consumer contract & mock-drift checks (Zod .passthrough() +
+//                                     fulfillWithContract)
+//                         a11y        WCAG 2.1 AA checks (axe-core, 320px reflow, keyboard/ARIA);
+//                                     requires ui
+//                         mobile      Mobile viewport emulation (Pixel 7, iPhone 15); requires ui
+//                         zap-passive CI-safe OWASP ZAP passive proxy scan
+//                         zap-active  Staging-only ZAP active scan + multi-role IDOR checks
+//                       Without ui there is no browser: a single `api` project remains.
+//                       Presets: ui,api,contract,a11y | api,contract | ui,api,contract,a11y,zap-passive
+//   --api-only          Legacy alias for --layers=api,contract.
+//   --no-a11y           Legacy: removes axe-core wiring, the a11y config/specs and the accessibility-checks skill.
+//   --no-zap            Legacy: removes ZAP config, scripts, workflow and the proxy routing.
 //   --no-graphify       Removes the graphify-out/ knowledge graph.
 //   --dry-run           Print what would change without touching anything.
 //
@@ -48,6 +59,42 @@ const DESKTOP_BROWSERS = ['chromium', 'firefox', 'webkit'];
 
 export const API_PROJECT = 'api';
 
+export const LAYER_CATALOG = {
+  ui: 'Browser UI end-to-end tests (src/pages/, POMs, pom-reviewer)',
+  api: 'Direct HTTP/REST API functional tests (APIRequestContext, src/models/)',
+  contract: 'Consumer contract & mock-drift checks (Zod .passthrough() + fulfillWithContract)',
+  a11y: 'WCAG 2.1 AA accessibility checks (axe-core, 320px reflow, keyboard/ARIA); requires ui',
+  mobile: 'Mobile device viewport emulation (Pixel 7, iPhone 15); requires ui',
+  'zap-passive': 'CI-safe OWASP ZAP passive proxy security scan',
+  'zap-active': 'Staging-only OWASP ZAP active attack scan + multi-role IDOR checks',
+};
+const MOBILE_BROWSERS = ['pixel-7', 'iphone-15'];
+
+/**
+ * @param {string} value e.g. "ui,api,contract,a11y"
+ * @returns {string[]} layer names in catalog order
+ */
+export function parseLayers(value) {
+  const names = new Set();
+  for (const raw of String(value).split(',')) {
+    const token = raw.trim().toLowerCase();
+    if (!token) continue;
+    if (!(token in LAYER_CATALOG)) {
+      throw new Error(
+        `Unknown layer "${raw.trim()}". Use: ${Object.keys(LAYER_CATALOG).join(', ')}`
+      );
+    }
+    names.add(token);
+  }
+  if (names.size === 0) throw new Error('--layers needs at least one layer');
+  for (const dependent of ['a11y', 'mobile']) {
+    if (names.has(dependent) && !names.has('ui')) {
+      throw new Error(`Layer "${dependent}" requires the "ui" layer: add ui to --layers`);
+    }
+  }
+  return Object.keys(LAYER_CATALOG).filter((name) => names.has(name));
+}
+
 const PLAYWRIGHT_CONFIG = 'playwright.config.ts';
 const CI_WORKFLOW = '.github/workflows/ci.yml';
 const FIXTURE_FILE = 'lib/fixtures/base.ts';
@@ -82,6 +129,7 @@ export function parseArgs(argv) {
   const options = {
     agents: undefined,
     browsers: undefined,
+    layers: undefined,
     apiOnly: false,
     a11y: true,
     zap: true,
@@ -91,9 +139,10 @@ export function parseArgs(argv) {
   for (const arg of argv) {
     if (arg.startsWith('--agents=')) options.agents = parseAgents(arg.slice(9));
     else if (arg.startsWith('--browsers=')) options.browsers = parseBrowsers(arg.slice(11));
-    else if (arg === '--api-only') options.apiOnly = true;
-    else if (arg === '--no-a11y') options.a11y = false;
-    else if (arg === '--no-zap') options.zap = false;
+    else if (arg.startsWith('--layers=')) options.layers = parseLayers(arg.slice(9));
+    else if (arg === '--api-only') options.legacyApiOnly = true;
+    else if (arg === '--no-a11y') options.legacyNoA11y = true;
+    else if (arg === '--no-zap') options.legacyNoZap = true;
     else if (arg === '--no-graphify') options.graphify = false;
     else if (arg === '--dry-run') options.dryRun = true;
     else
@@ -101,12 +150,50 @@ export function parseArgs(argv) {
         `Unknown option "${arg}". See the header of scripts/harness/cleanup-bootstrap.mjs`
       );
   }
-  if (options.apiOnly && options.browsers) {
+  const legacy = ['legacyApiOnly', 'legacyNoA11y', 'legacyNoZap'].filter((key) => options[key]);
+  if (options.layers && legacy.length > 0) {
+    throw new Error(
+      '--layers cannot be combined with --api-only, --no-a11y or --no-zap: list the layers to keep instead'
+    );
+  }
+  if (options.legacyApiOnly) options.layers = ['api', 'contract'];
+  if (options.legacyNoA11y) options.a11y = false;
+  if (options.legacyNoZap) options.zap = false;
+  delete options.legacyApiOnly;
+  delete options.legacyNoA11y;
+  delete options.legacyNoZap;
+
+  if (options.layers) {
+    const has = (name) => options.layers.includes(name);
+    options.apiOnly = !has('ui');
+    options.a11y = has('a11y');
+    options.zap = has('zap-passive') || has('zap-active');
+    options.prune = {
+      api: !has('api'),
+      contract: !has('contract'),
+      zapPassive: !has('zap-passive'),
+      zapActive: !has('zap-active'),
+    };
+    if (options.apiOnly && options.browsers) {
+      throw new Error(
+        '--browsers is mutually exclusive with a layer set without "ui": there is no browser. Drop --browsers or add ui to --layers'
+      );
+    }
+    if (options.browsers) {
+      const hasMobile = options.browsers.some((name) => MOBILE_BROWSERS.includes(name));
+      if (has('mobile') && !hasMobile) {
+        throw new Error('Layer "mobile" needs pixel-7 or iphone-15 in --browsers');
+      }
+      if (!has('mobile') && hasMobile) {
+        throw new Error('--browsers lists a mobile device but the "mobile" layer is not selected');
+      }
+    }
+  }
+  if (options.apiOnly && options.browsers && !options.layers) {
     throw new Error(
       '--api-only and --browsers are mutually exclusive: an API-only project has no browser'
     );
   }
-  if (options.apiOnly) options.a11y = false;
   return options;
 }
 
@@ -224,6 +311,7 @@ export function runCleanup({ root = ROOT, options, log = console.log }) {
   const profile = readProfile(root);
   const agents = options.agents ?? parseAgents(profile.aiAgents);
   const removeA11y = !options.a11y;
+  const prune = options.prune ?? {};
 
   // 1. One-time setup skills.
   SETUP_SKILLS.forEach((name) => remove(`.agents/skills/${name}`));
@@ -268,7 +356,20 @@ export function runCleanup({ root = ROOT, options, log = console.log }) {
     edit(FIXTURE_FILE, stripA11yFixture);
   }
 
-  // 6. Passive ZAP.
+  // 5b. Testing layers that are neither UI nor a11y.
+  if (prune.api) ['src/tests/api', 'src/models'].forEach(remove);
+  if (prune.contract) ['lib/api/contract-route.ts', 'src/tests/contract'].forEach(remove);
+  if (prune.zapPassive && options.zap) remove('.github/workflows/zap-passive.yml');
+  if (prune.zapActive) {
+    [
+      'src/tests/security',
+      '.github/workflows/zap-active.yml',
+      'config/zap/active.json',
+      'scripts/security/zap-active.mjs',
+    ].forEach(remove);
+  }
+
+  // 6. ZAP (config, scripts, proxy routing) goes only when no ZAP layer is kept.
   if (!options.zap) {
     [
       'config/zap',
@@ -298,6 +399,7 @@ export function runCleanup({ root = ROOT, options, log = console.log }) {
   const nextProfile = { ...profile };
   if (options.agents) nextProfile.aiAgents = serializeAgents(agents);
   if (options.browsers) nextProfile.browsers = options.browsers;
+  if (options.layers) nextProfile.layers = options.layers;
   if (options.apiOnly) {
     nextProfile.apiOnly = true;
     delete nextProfile.browsers;
