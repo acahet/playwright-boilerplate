@@ -2,7 +2,7 @@
 
 🇬🇧 [English](SETUP.en.md) · [Torna al README](../../README.it.md)
 
-Scegli **un solo** playbook e seguilo dall'inizio alla fine. Ogni comando va copiato e incollato così com'è.
+Scegli **un solo** playbook (il C arriva dopo, a bootstrap concluso) e seguilo dall'inizio alla fine. Ogni comando va copiato e incollato così com'è.
 
 |                | Playbook A                       | Playbook B                                     |
 | -------------- | -------------------------------- | ---------------------------------------------- |
@@ -121,7 +121,7 @@ cp -r "$BP/config" . && cp "$BP/AGENTS.md" "$BP/CLAUDE.md" .
 > ⚠️ **NON sovrascrivere** `src/`, `tests/`, `package.json`, `playwright.config.*` né `.env`.
 > I comandi qui sopra non toccano questi file: evita di copiarli dal boilerplate.
 
-Gli script `npm run` (`ai:skills:sync`, `ai:skills:check`, `setup:cleanup`, `browser:check`, `guidelines:check`, `verify:agent`) sono definiti nel `package.json` del boilerplate: copia manualmente nel **tuo** `package.json` quelli che ti servono, assicurandoti che puntino ai file appena importati.
+Gli script `npm run` (`ai:skills:sync`, `ai:skills:check`, `setup:cleanup`, `layer:add`, `browser:check`, `guidelines:check`, `verify:agent`) sono definiti nel `package.json` del boilerplate: copia manualmente nel **tuo** `package.json` quelli che ti servono, assicurandoti che puntino ai file appena importati.
 
 ### B3. Collega specifiche esterne e repository frontend (opzionale)
 
@@ -160,6 +160,88 @@ git add -A && git commit -m "chore: add AI QA harness" && git diff --stat main..
 ```
 
 L'output di `git diff` deve elencare esclusivamente i file dell'harness, senza alcuna modifica ai tuoi file di test esistenti.
+
+---
+
+## Playbook C — Far crescere la suite nel tempo (parti solo con `ui`, aggiungi i layer dopo)
+
+Per un progetto che oggi fa un bootstrap minimale e adotta altri layer di test più avanti. I layer che
+non hai tenuto (`api`, `contract`, `a11y`, `mobile`, `zap-passive`, `zap-active`) si possono ripristinare
+in qualsiasi momento: `setup:cleanup` registra in `config/project-profile.json` i layer attivi,
+`boilerplateRepo` e `boilerplateVersion`, e non elimina mai `scripts/harness/add-layer.mjs` né la skill
+`add-layer`. I tuoi `src/`, i test e `playwright.config.*` non vengono mai sovrascritti.
+
+### C1. Primo giorno: bootstrap con il solo `ui`
+
+Esegui A1–A3, poi incolla nel tuo assistente AI:
+
+```text
+Esegui la skill bootstrap-repo. Tieni solo il Testing Layer ui, chromium come unico browser e gli
+assistenti AI che ti indico. Mostrami il comando `npm run setup:cleanup -- ... --dry-run` e attendi la
+mia approvazione, poi eseguilo, lancia `npm run ai:skills:sync`, `npm run format` e `npm run verify:agent`.
+```
+
+Il comando eseguito equivale a:
+
+```sh
+npm run setup:cleanup -- --layers=ui --browsers=chromium
+```
+
+Fai il commit. `config/project-profile.json` contiene ora `"layers": ["ui"]`.
+
+### C2. Mesi dopo: aggiungi i layer
+
+Assicurati che l'albero di lavoro sia pulito, poi incolla:
+
+```text
+Siamo partiti solo con la UI. Esegui la skill add-layer ($add-layer in Codex, /add-layer in Claude Code
+e Copilot) per aggiungere i test di accessibilità e di contratto. Mostra l'anteprima con --dry-run,
+attendi la mia approvazione, ripristina i layer senza sovrascrivere i miei test o la mia
+configurazione, esegui la skill di setup che serve a ogni layer, poi lancia `npm run verify:agent`.
+```
+
+L'assistente esegue l'equivalente di:
+
+```sh
+git status --short && git checkout -b chore/add-a11y-contract-layers
+npm run layer:add -- --layers=a11y,contract --dry-run
+npm run layer:add -- --layers=a11y,contract
+```
+
+Risultato atteso: l'output elenca `added <file>` per ogni file ripristinato, `kept existing <file>` per
+ciò che hai già, e termina con il cablaggio ancora da fare. Vengono copiati solo i file mancanti nel tuo
+repository, dal boilerplate al tag `playwright-boilerplate-v<boilerplateVersion>` (modificabile con
+`--ref`). `a11y` e `mobile` richiedono `ui`; `ui` viene aggiunto automaticamente se non è attivo.
+
+Il boilerplate viene letto da `--source <percorso-o-url>`, altrimenti da `BOILERPLATE_SOURCE` in `.env`,
+altrimenti da `boilerplateRepo` nel profilo. Per un checkout locale:
+
+```sh
+npm run layer:add -- --layers=a11y,contract --source ../playwright-boilerplate
+```
+
+### C3. Collega i nuovi layer
+
+Il layer `a11y` ripristina la skill `setup-a11y`: eseguila così la fixture axe e la suite `@a11y`
+vengono aggiunte al tuo `lib/fixtures/base.ts` e alla configurazione esistenti, senza sostituirli:
+
+```text
+Esegui la skill setup-a11y per questo repository. Mantieni le mie fixture e i miei spec, aggiungi solo
+il collegamento ad axe. Poi lancia `npm run format` e `npm run verify:agent`.
+```
+
+`zap-passive` e `zap-active` ripristinano `setup-zap-passive` allo stesso modo. `contract` non ha una
+skill di setup: importa `fulfillWithContract` negli spec che mockano le rotte.
+
+### C4. Verifica e commit
+
+```sh
+npm install && npm run ai:skills:sync && npm run format && npm run verify:agent
+git add -A && git commit -m "chore: add a11y and contract layers"
+```
+
+`npm run layer:add` ha già eseguito `ai:skills:sync`; rilancialo solo dopo aver modificato una skill.
+`config/project-profile.json` contiene ora `"layers": ["ui", "a11y", "contract"]`.
 
 ---
 

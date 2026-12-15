@@ -2,7 +2,7 @@
 
 🇮🇹 [Italiano](SETUP.it.md) · [Back to the README](../../README.md)
 
-Pick **one** playbook and follow it top to bottom. Every command is meant to be pasted as is.
+Pick **one** playbook (C comes later, once A or B is done) and follow it top to bottom. Every command is meant to be pasted as is.
 
 |                     | Playbook A                     | Playbook B                                                      |
 | ------------------- | ------------------------------ | --------------------------------------------------------------- |
@@ -131,7 +131,7 @@ cp -r "$BP/config" . && cp "$BP/AGENTS.md" "$BP/CLAUDE.md" .
 > ⚠️ **Do NOT overwrite** your `src/`, `tests/`, `package.json`, `playwright.config.*` or `.env`.
 > The commands above never touch them. Do not copy those files from the boilerplate.
 
-The `npm run` scripts (`ai:skills:sync`, `ai:skills:check`, `setup:cleanup`, `browser:check`,
+The `npm run` scripts (`ai:skills:sync`, `ai:skills:check`, `setup:cleanup`, `layer:add`, `browser:check`,
 `guidelines:check`, `verify:agent`) live in the boilerplate's `package.json`: add the ones you want
 to **your** `package.json` by hand, pointing at the files you copied.
 
@@ -182,6 +182,88 @@ git add -A && git commit -m "chore: add AI QA harness" && git diff --stat main..
 ```
 
 The diff should show only harness files, never your existing specs.
+
+---
+
+## Playbook C — Growing Your Suite Over Time (Start With `ui` Only, Add Layers Later)
+
+For a project that bootstraps lean today and adopts more testing layers later. The layers you did
+not keep (`api`, `contract`, `a11y`, `mobile`, `zap-passive`, `zap-active`) are restorable at any
+time: `setup:cleanup` records your active layers, `boilerplateRepo` and `boilerplateVersion` in
+`config/project-profile.json` and never deletes `scripts/harness/add-layer.mjs` or the `add-layer`
+skill. Your existing `src/`, tests and `playwright.config.*` are never overwritten.
+
+### C1. Day one: bootstrap with `ui` only
+
+Do A1–A3, then paste in your AI assistant:
+
+```text
+Run the bootstrap-repo skill. Keep only the ui Testing Layer, chromium as the only browser, and the
+AI assistants I name. Show me the `npm run setup:cleanup -- ... --dry-run` command and wait for my
+approval, then run it, run `npm run ai:skills:sync`, `npm run format` and `npm run verify:agent`.
+```
+
+The command it runs is equivalent to:
+
+```sh
+npm run setup:cleanup -- --layers=ui --browsers=chromium
+```
+
+Commit the result. `config/project-profile.json` now contains `"layers": ["ui"]`.
+
+### C2. Months later: add layers
+
+Make sure the working tree is clean, then paste:
+
+```text
+We started with UI only. Run the add-layer skill ($add-layer in Codex, /add-layer in Claude Code and
+Copilot) to add accessibility and contract testing. Preview with --dry-run, wait for my approval,
+restore the layers without overwriting my existing tests or config, run the setup skill each layer
+needs, then run `npm run verify:agent`.
+```
+
+The assistant runs the equivalent of:
+
+```sh
+git status --short && git checkout -b chore/add-a11y-contract-layers
+npm run layer:add -- --layers=a11y,contract --dry-run
+npm run layer:add -- --layers=a11y,contract
+```
+
+Expected: the output lists `added <file>` for each restored file, `kept existing <file>` for
+anything you already have, and ends with the wiring still to do. Only files missing from your
+repository are copied, from the boilerplate at the tag `playwright-boilerplate-v<boilerplateVersion>`
+(override with `--ref`). `a11y` and `mobile` need `ui`; `ui` is added for you if it is not active.
+
+The boilerplate is read from `--source <path-or-url>`, else `BOILERPLATE_SOURCE` in `.env`, else
+`boilerplateRepo` in the profile. For a local checkout:
+
+```sh
+npm run layer:add -- --layers=a11y,contract --source ../playwright-boilerplate
+```
+
+### C3. Wire the new layers in
+
+The `a11y` layer restores the `setup-a11y` skill; run it so the axe fixture and the `@a11y` suite are
+added to your existing `lib/fixtures/base.ts` and config instead of replacing them:
+
+```text
+Run the setup-a11y skill for this repository. Keep my existing fixtures and specs, and only add the
+axe wiring. Then run `npm run format` and `npm run verify:agent`.
+```
+
+`zap-passive` and `zap-active` restore `setup-zap-passive` the same way. `contract` needs no setup
+skill: import `fulfillWithContract` in the specs that mock routes.
+
+### C4. Verify and commit
+
+```sh
+npm install && npm run ai:skills:sync && npm run format && npm run verify:agent
+git add -A && git commit -m "chore: add a11y and contract layers"
+```
+
+`npm run layer:add` already ran `ai:skills:sync`; run it again only after editing a skill.
+`config/project-profile.json` now contains `"layers": ["ui", "a11y", "contract"]`.
 
 ---
 
