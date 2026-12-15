@@ -1,6 +1,6 @@
 ---
 name: bootstrap-repo
-description: One-time, interactive bootstrap that adopts this Playwright boilerplate for a project and prunes everything the project does not use — detects the topology (fresh boilerplate, existing Playwright repo, or monolith/frontend monorepo), asks which AI assistants, browsers and mobile emulation, and capabilities (UI page objects or API-only, accessibility, passive ZAP, graphify) to keep, runs setup-a11y / setup-zap-passive for the opted-in ones, then self-cleans with scripts/harness/cleanup-bootstrap.mjs. Use when the user asks to bootstrap, adopt, initialise or slim down this boilerplate in a new or existing repository.
+description: One-time, interactive bootstrap that adopts this Playwright boilerplate for a project and prunes everything the project does not use — detects the topology (fresh boilerplate, existing Playwright repo, or monolith/frontend monorepo), asks which AI assistants, browsers and mobile emulation, and testing layers (ui, api, contract, a11y, mobile, zap-passive, zap-active), graphify to keep, runs setup-a11y / setup-zap-passive for the opted-in ones, then self-cleans with scripts/harness/cleanup-bootstrap.mjs. Use when the user asks to bootstrap, adopt, initialise or slim down this boilerplate in a new or existing repository.
 ---
 
 # Bootstrap a repository from this boilerplate
@@ -25,18 +25,28 @@ Ask these in order. Each answer maps to one `cleanup-bootstrap.mjs` flag.
 
 1. **AI assistants** — `claude`, `copilot`, `codex`, or a subset such as `claude,copilot` → `--agents=…` (`all` keeps everything).
 2. **Browsers and mobile emulation** — `chromium` only, `chromium,firefox`, `all-desktop`, or desktop plus mobile (`pixel-7` → chromium, `iphone-15` → webkit) → `--browsers=…`. A `chromium`-only project has no use for Firefox or WebKit binaries, CI jobs or scripts.
-3. **Capabilities** — ask each separately:
-   - **UI page objects or API-only?** API-only → `--api-only` (mutually exclusive with `--browsers` and implies no accessibility): it removes `src/pages/`, the UI specs, the auth setup and the `pom-reviewer` skill, relaxes the UI POM rules by removing the paths they apply to, and leaves one `api` project.
-   - **Accessibility (axe-core)?** Yes → run the `setup-a11y` skill now (it asks for the WCAG target). No → `--no-a11y`.
-   - **Passive ZAP security scan?** Yes → run the `setup-zap-passive` skill now (it asks about a local ZAP/Docker run and a GitHub workflow). No → `--no-zap`.
-   - **Graphify knowledge graph (`graphify-out/`)?** No → `--no-graphify`. The CLI-free `.graphify/manifest.json` index stays.
+3. **Testing Layers** — show this whole checklist first, then ask which to keep → `--layers=<comma-separated list>`:
+
+   - [ ] `ui` — Browser UI end-to-end tests (`src/pages/`, POMs, `pom-reviewer`)
+   - [ ] `api` — Direct HTTP/REST API functional tests (`APIRequestContext`, `src/models/`)
+   - [ ] `contract` — Consumer contract & mock-drift checks (Zod `.passthrough()` + `fulfillWithContract`)
+   - [ ] `a11y` — WCAG 2.1 AA checks (`@axe-core/playwright`, desktop `320px` reflow, keyboard/ARIA); **requires `ui`**
+   - [ ] `mobile` — Mobile viewport emulation (`Pixel 7`, `iPhone 15`); **requires `ui`**
+   - [ ] `zap-passive` — CI-safe OWASP ZAP passive proxy scan
+   - [ ] `zap-active` — Staging-only OWASP ZAP active scan + multi-role IDOR checks
+
+   Presets: `ui,api,contract,a11y` · `api,contract` (no browser; replaces the old `--api-only`) · `ui,api,contract,a11y,zap-passive`. Everything unchecked is pruned. Without `ui` there is no browser and `--browsers` is rejected; `a11y`/`mobile` without `ui` fail. `--layers` cannot be mixed with the legacy `--api-only`, `--no-a11y`, `--no-zap` (still accepted alone; `--api-only` means `--layers=api,contract`). `mobile` requires `pixel-7`/`iphone-15` in `--browsers`.
+   - `a11y` selected → run the `setup-a11y` skill now (it asks for the WCAG target).
+   - `zap-passive` or `zap-active` selected → run the `setup-zap-passive` skill now (it asks about a local ZAP/Docker run and a GitHub workflow).
+
+4. **Graphify knowledge graph (`graphify-out/`)?** No → `--no-graphify`. The CLI-free `.graphify/manifest.json` index stays.
 
 Run `setup-a11y` / `setup-zap-passive` **before** Step 3: cleanup deletes those skills and everything of a capability the user declined.
 
 Show the exact command you will run and wait for approval, for example:
 
 ```sh
-npm run setup:cleanup -- --agents=claude,copilot --browsers=chromium,pixel-7 --no-zap --dry-run
+npm run setup:cleanup -- --agents=claude,copilot --layers=ui,api,contract,mobile --browsers=chromium,pixel-7 --dry-run
 ```
 
 `--dry-run` prints every file it would remove or rewrite and changes nothing.
@@ -44,7 +54,7 @@ npm run setup:cleanup -- --agents=claude,copilot --browsers=chromium,pixel-7 --n
 ## Step 3 — Self-cleanup
 
 1. Run the approved command without `--dry-run`. It removes the unselected assistants' files (`.claude/` and `CLAUDE.md` without `claude`; `.github/prompts/` and `.github/copilot-instructions.md` without `copilot`; `AGENTS.md` when only `claude` is kept), prunes `playwright.config.ts`, `.github/workflows/ci.yml` and `package.json` to the chosen browsers, deletes declined capabilities, deletes `bootstrap-repo`, `setup-a11y` and `setup-zap-passive`, and records the choice in `config/project-profile.json` so `npm run ai:skills:sync` never recreates what was removed.
-2. Run `npm install` if `--no-a11y` removed `@axe-core/playwright`, so `package-lock.json` follows.
+2. Run `npm install` if the `a11y` layer was not kept and removed `@axe-core/playwright`, so `package-lock.json` follows.
 3. Run `npx playwright install <engines>` for exactly the engines `npm run browser:check` names, and nothing else.
 4. Run `npm run ai:skills:sync`, `npm run format`, then `npm run verify:agent`. Fix failures at the cause; never loosen a check. Repeat from the failing gate, at most five attempts, then report what is left.
 5. Summarise for the user: kept assistants, browsers, capabilities, and the files removed.

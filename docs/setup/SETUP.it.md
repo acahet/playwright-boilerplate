@@ -50,14 +50,29 @@ Esegui la skill bootstrap-repo (/bootstrap-repo in Claude Code e Copilot, $boots
 Questo è un boilerplate standalone appena clonato. Fammi una domanda alla volta, in questo ordine:
 1. quali assistenti AI mantenere (claude, copilot, codex o un sottoinsieme);
 2. quali browser ed emulazioni mobile mantenere (chromium, firefox, webkit, all-desktop, pixel-7, iphone-15);
-3. se usare il pattern Page Object per la UI oppure solo test API;
-4. se attivare i controlli di accessibilità con axe-core (WCAG 2.1 AA) — in caso affermativo, esegui setup-a11y;
-5. se attivare la scansione ZAP passiva — in caso affermativo, esegui setup-zap-passive;
-6. se mantenere il knowledge graph in graphify-out/.
+3. quali Testing Layers mantenere (mostrami prima l'intera checklist):
+   - ui — test end-to-end UI nel browser (src/pages/, POM, pom-reviewer)
+   - api — test funzionali HTTP/REST diretti (APIRequestContext, src/models/)
+   - contract — verifiche di contract consumer e drift dei mock (Zod .passthrough() + fulfillWithContract)
+   - a11y — accessibilità WCAG 2.1 AA (axe-core; richiede ui) — se mantenuto, esegui setup-a11y
+   - mobile — emulazione viewport mobile (Pixel 7, iPhone 15; richiede ui)
+   - zap-passive — scansione ZAP passiva sicura per la CI — se mantenuta, esegui setup-zap-passive
+   - zap-active — scansione ZAP attiva solo su staging + controlli IDOR multi-ruolo;
+4. se mantenere il knowledge graph in graphify-out/.
 Mostrami il comando esatto `npm run setup:cleanup -- ...` con --dry-run e attendi la mia conferma.
 Dopodiché eseguilo effettivamente, lancia `npm run ai:skills:sync`, `npm run format` e `npm run verify:agent`,
 infine riassumi cosa è stato mantenuto e cosa è stato rimosso.
 ```
+
+Preset concreti di `--layers` da cui l'assistente costruirà il comando:
+
+```sh
+npm run setup:cleanup -- --layers=ui,api,contract,a11y                # web app full-stack
+npm run setup:cleanup -- --layers=api,contract                        # solo API, nessun browser (ex --api-only)
+npm run setup:cleanup -- --layers=ui,api,contract,a11y,zap-passive    # più scansione di sicurezza passiva in CI
+```
+
+`--api-only` resta valido come alias di `--layers=api,contract`. `a11y` e `mobile` richiedono `ui`.
 
 Al termine, gli assistenti, i browser e le funzionalità non selezionate — insieme alle skill di configurazione iniziale (`bootstrap-repo`, `setup-a11y`, `setup-zap-passive`) — vengono rimossi, e le tue preferenze vengono salvate in `config/project-profile.json`. Se l'assistente segnala che manca un browser, installalo con `npx playwright install <engine>`.
 
@@ -127,7 +142,7 @@ Incolla questo prompt nel tuo assistente AI:
 
 ```text
 Esegui la skill bootstrap-repo (/bootstrap-repo in Claude Code e Copilot, $bootstrap-repo in Codex).
-Questo è un repository Playwright ESISTENTE (oppure un monolite, con Playwright in e2e/ e la configurazione AI nella radice). Non riscrivere i miei test, src/, gli script di package.json né playwright.config.* oltre lo stretto necessario. Adatta la configurazione ai miei percorsi reali (testDir e il file che invoca mergeTests o test.extend). Fammi una domanda alla volta su assistenti AI, browser/emulazioni mobile, test UI o solo API, accessibilità (WCAG 2.1 AA) e scansione ZAP passiva; esegui setup-a11y e setup-zap-passive in base alle mie risposte; mostrami `npm run setup:cleanup -- ... --dry-run` e attendi la mia conferma prima di eseguirlo per rimuovere i file inutilizzati e le skill di setup. Concludi lanciando `npm run ai:skills:sync`.
+Questo è un repository Playwright ESISTENTE (oppure un monolite, con Playwright in e2e/ e la configurazione AI nella radice). Non riscrivere i miei test, src/, gli script di package.json né playwright.config.* oltre lo stretto necessario. Adatta la configurazione ai miei percorsi reali (testDir e il file che invoca mergeTests o test.extend). Fammi una domanda alla volta su assistenti AI, browser/emulazioni mobile, la checklist dei Testing Layers (ui, api, contract, a11y, mobile, zap-passive, zap-active); esegui setup-a11y e setup-zap-passive in base alle mie risposte; mostrami `npm run setup:cleanup -- ... --dry-run` e attendi la mia conferma prima di eseguirlo per rimuovere i file inutilizzati e le skill di setup. Concludi lanciando `npm run ai:skills:sync`.
 ```
 
 ### B5. Verifica l'assenza di regressioni
@@ -150,9 +165,9 @@ L'output di `git diff` deve elencare esclusivamente i file dell'harness, senza a
 
 ## Risoluzione dei problemi
 
-| Problema                                          | Soluzione                                                                                                                                                      |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `browser:check` segnala un browser mancante       | Esegui il comando esatto mostrato nel terminale (ad es. `npx playwright install chromium`).                                                                    |
-| `graphify: command not found`                     | Puoi ignorarlo: gli agenti usano in alternativa `.graphify/manifest.json` e `Glob`/`Grep`. Per installarlo: `uv tool install graphifyy && graphify extract .`. |
-| `ai:skills:check` fallisce dopo modifiche manuali | Non modificare i file generati automaticamente. Modifica `.agents/skills/<nome>/SKILL.md` e poi lancia `npm run ai:skills:sync`.                               |
-| Hai mantenuto moduli che non ti servono           | Riesegui lo script di pulizia, ad es. `npm run setup:cleanup -- --no-zap --no-a11y --dry-run`, e poi rilancialo senza `--dry-run`. Il comando è idempotente.   |
+| Problema                                          | Soluzione                                                                                                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `browser:check` segnala un browser mancante       | Esegui il comando esatto mostrato nel terminale (ad es. `npx playwright install chromium`).                                                                        |
+| `graphify: command not found`                     | Puoi ignorarlo: gli agenti usano in alternativa `.graphify/manifest.json` e `Glob`/`Grep`. Per installarlo: `uv tool install graphifyy && graphify extract .`.     |
+| `ai:skills:check` fallisce dopo modifiche manuali | Non modificare i file generati automaticamente. Modifica `.agents/skills/<nome>/SKILL.md` e poi lancia `npm run ai:skills:sync`.                                   |
+| Hai mantenuto moduli che non ti servono           | Riesegui lo script di pulizia, ad es. `npm run setup:cleanup -- --layers=ui,api,contract --dry-run`, e poi rilancialo senza `--dry-run`. Il comando è idempotente. |
