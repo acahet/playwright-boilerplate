@@ -29,6 +29,10 @@
 //
 // Always removes the one-time setup skills (bootstrap-repo, setup-a11y, setup-zap-passive). Run
 // them first when you want what they install. Idempotent; flags you omit change nothing.
+//
+// Records the active `layers`, `boilerplateRepo` and `boilerplateVersion` in config/project-profile.json
+// and never prunes scripts/harness/add-layer.mjs or the add-layer skill: `npm run layer:add` restores
+// any pruned layer later.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,6 +48,11 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 export const SETUP_SKILLS = ['bootstrap-repo', 'setup-a11y', 'setup-zap-passive'];
+
+// Survive every cleanup so a lean project can grow new layers later.
+export const PROTECTED_PATHS = ['scripts/harness/add-layer.mjs', '.agents/skills/add-layer'];
+
+export const BOILERPLATE_REPO = 'https://github.com/acahet/playwright-boilerplate.git';
 
 // Lead/worker skill: only meaningful when Claude (worker) and Codex (lead) are both kept.
 export const LEAD_WORKER_SKILL = 'delegate-to-claude';
@@ -69,6 +78,20 @@ export const LAYER_CATALOG = {
   'zap-active': 'Staging-only OWASP ZAP active attack scan + multi-role IDOR checks',
 };
 const MOBILE_BROWSERS = ['pixel-7', 'iphone-15'];
+
+/** Layers still enabled once the (possibly legacy) cleanup options are applied. */
+export function activeLayers(options, profile) {
+  if (options.layers) return options.layers;
+  const browsers = options.browsers ?? profile.browsers ?? [];
+  const hasMobile = browsers.some((name) => MOBILE_BROWSERS.includes(name));
+  const dropped = new Set();
+  if (options.apiOnly) ['ui', 'a11y', 'mobile'].forEach((n) => dropped.add(n));
+  if (!options.a11y) dropped.add('a11y');
+  if (!options.zap) ['zap-passive', 'zap-active'].forEach((n) => dropped.add(n));
+  if (!hasMobile) dropped.add('mobile');
+  const base = Array.isArray(profile.layers) ? profile.layers : Object.keys(LAYER_CATALOG);
+  return base.filter((name) => !dropped.has(name));
+}
 
 /**
  * @param {string} value e.g. "ui,api,contract,a11y"
@@ -295,6 +318,7 @@ export function runCleanup({ root = ROOT, options, log = console.log }) {
   };
   const abs = (rel) => path.join(root, rel);
   const remove = (rel) => {
+    if (PROTECTED_PATHS.includes(rel)) return;
     if (!fs.existsSync(abs(rel))) return;
     if (!options.dryRun) fs.rmSync(abs(rel), { recursive: true, force: true });
     note(`removed ${rel}`);
@@ -399,7 +423,9 @@ export function runCleanup({ root = ROOT, options, log = console.log }) {
   const nextProfile = { ...profile };
   if (options.agents) nextProfile.aiAgents = serializeAgents(agents);
   if (options.browsers) nextProfile.browsers = options.browsers;
-  if (options.layers) nextProfile.layers = options.layers;
+  nextProfile.layers = activeLayers(options, profile);
+  nextProfile.boilerplateRepo ??= BOILERPLATE_REPO;
+  nextProfile.boilerplateVersion ??= readPackageVersion(root);
   if (options.apiOnly) {
     nextProfile.apiOnly = true;
     delete nextProfile.browsers;
@@ -413,6 +439,14 @@ export function runCleanup({ root = ROOT, options, log = console.log }) {
   }
 
   return changes;
+}
+
+function readPackageVersion(root) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+  } catch {
+    return undefined;
+  }
 }
 
 function writeStarterApiSpec(root, note) {

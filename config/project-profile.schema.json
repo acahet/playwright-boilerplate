@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Project profile",
+  "description": "Choices recorded by scripts/harness/cleanup-bootstrap.mjs and extended by scripts/harness/add-layer.mjs.",
+  "type": "object",
+  "properties": {
+    "aiAgents": {
+      "type": "string",
+      "description": "\"all\" or a comma-separated subset of claude, copilot, codex."
+    },
+    "browsers": {
+      "type": "array",
+      "items": { "enum": ["chromium", "firefox", "webkit", "pixel-7", "iphone-15"] }
+    },
+    "layers": {
+      "type": "array",
+      "description": "Active testing layers.",
+      "items": { "enum": ["ui", "api", "contract", "a11y", "mobile", "zap-passive", "zap-active"] },
+      "uniqueItems": true
+    },
+    "boilerplateRepo": {
+      "type": "string",
+      "description": "Git URL of the boilerplate; the default source of layer:add."
+    },
+    "boilerplateSource": {
+      "type": "string",
+      "description": "Optional local path or git URL that overrides boilerplateRepo for layer:add."
+    },
+    "boilerplateVersion": {
+      "type": "string",
+      "description": "Boilerplate release the project was bootstrapped from; layer:add reads tag playwright-boilerplate-v<version>."
+    },
+    "apiOnly": { "const": true },
+    "a11y": { "const": false },
+    "zap": { "const": false },
+    "graphify": { "const": false }
+  },
+  "additionalProperties": true
+}

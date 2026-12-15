@@ -59,4 +59,4 @@ npm run setup:cleanup -- --agents=claude,copilot --layers=ui,api,contract,mobile
 4. Run `npm run ai:skills:sync`, `npm run format`, then `npm run verify:agent`. Fix failures at the cause; never loosen a check. Repeat from the failing gate, at most five attempts, then report what is left.
 5. Summarise for the user: kept assistants, browsers, capabilities, and the files removed.
 
-Re-running `npm run setup:cleanup` later is safe (it is idempotent and flags you omit change nothing), but the setup skills are gone for good; restore them from the boilerplate if the project adopts a capability later.
+Re-running `npm run setup:cleanup` later is safe (it is idempotent and flags you omit change nothing), and the `add-layer` skill plus `npm run layer:add` stay in the project: when it adopts a pruned layer later, use them to restore it without overwriting existing tests or config.
