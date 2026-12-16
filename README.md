@@ -248,18 +248,19 @@ and `setup-zap-passive`, runs `npm run ai:skills:sync`, and finishes with `npm r
 ### `npm run setup:cleanup`
 
 ```sh
-npm run setup:cleanup -- --agents=claude,copilot --browsers=chromium,pixel-7 --no-zap
+npm run setup:cleanup -- --agents=claude,copilot --layers=ui,api,contract,mobile --browsers=chromium,pixel-7
 ```
 
-| Flag                | Effect                                                                                                                                                                                                           |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--agents=<list>`   | Keep `claude`, `copilot`, `codex`, or a comma-separated subset. Deletes the rest (`.claude/` and `CLAUDE.md`; `.github/prompts/` and `.github/copilot-instructions.md`; `AGENTS.md` when only `claude` is kept). |
-| `--browsers=<list>` | Keep `chromium`, `firefox`, `webkit`, `all-desktop`, `pixel-7`, `iphone-15`. Prunes `playwright.config.ts`, the CI browser matrix and the `test:<browser>` scripts.                                              |
-| `--api-only`        | No UI: removes `src/pages/`, the UI specs, the auth setup, the page fixtures and the `pom-reviewer` skill, and leaves one `api` project. Cannot be combined with `--browsers`.                                   |
-| `--no-a11y`         | Removes the axe-core wiring, the a11y config and specs, and the `accessibility-checks` skill.                                                                                                                    |
-| `--no-zap`          | Removes `config/zap/`, `scripts/security/`, the ZAP workflow and the `ZAP_PROXY_URL` routing.                                                                                                                    |
-| `--no-graphify`     | Removes `graphify-out/`.                                                                                                                                                                                         |
-| `--dry-run`         | Lists every change without making it.                                                                                                                                                                            |
+| Flag                | Effect                                                                                                                                                                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--agents=<list>`   | Keep `claude`, `copilot`, `codex`, or a comma-separated subset. Deletes the rest (`.claude/` and `CLAUDE.md`; `.github/prompts/` and `.github/copilot-instructions.md`; `AGENTS.md` when only `claude` is kept).                                                                                       |
+| `--browsers=<list>` | Keep `chromium`, `firefox`, `webkit`, `all-desktop`, `pixel-7`, `iphone-15`. Prunes `playwright.config.ts`, the CI browser matrix and the `test:<browser>` scripts.                                                                                                                                    |
+| `--layers=<list>`   | Testing layers to keep: `ui`, `api`, `contract`, `a11y` (needs `ui`), `mobile` (needs `ui`), `zap-passive`, `zap-active`. Prunes the rest; without `ui` one `api` project remains and `--browsers` is rejected. Presets: `ui,api,contract,a11y` · `api,contract` · `ui,api,contract,a11y,zap-passive`. |
+| `--api-only`        | Legacy alias for `--layers=api,contract`.                                                                                                                                                                                                                                                              |
+| `--no-a11y`         | Removes the axe-core wiring, the a11y config and specs, and the `accessibility-checks` skill.                                                                                                                                                                                                          |
+| `--no-zap`          | Removes `config/zap/`, `scripts/security/`, the ZAP workflow and the `ZAP_PROXY_URL` routing.                                                                                                                                                                                                          |
+| `--no-graphify`     | Removes `graphify-out/`.                                                                                                                                                                                                                                                                               |
+| `--dry-run`         | Lists every change without making it.                                                                                                                                                                                                                                                                  |
 
 The selection is stored in [`config/project-profile.json`](config/project-profile.json)
 (`aiAgents: "all"` by default). `npm run ai:skills:sync` and `ai:skills:check` read it, so they
