@@ -181,7 +181,8 @@ export function ingestDocs({
     log(`${rel} -> ${OUTPUT_DIR}/${target}`);
 
     const byKind = new Map<PiiKind, number[]>();
-    for (const { kind, line } of scanPii(text)) byKind.set(kind, [...(byKind.get(kind) ?? []), line]);
+    for (const { kind, line } of scanPii(text))
+      byKind.set(kind, [...(byKind.get(kind) ?? []), line]);
     for (const [kind, lines] of byKind) {
       piiWarnings++;
       warn(t.pii(kind, `${OUTPUT_DIR}/${target}`, lines.slice(0, 10)));
