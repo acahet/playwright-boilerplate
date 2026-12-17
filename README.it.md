@@ -10,6 +10,8 @@ l'intera architettura.
 Funziona fin da subito: include una piccola applicazione demo locale, quindi `npm test` gira
 senza bisogno di account esterni, database o server attivi.
 
+🤖 **Come funziona l'harness AI e da quale skill partire:** [Guida all'harness (Italiano)](docs/ai/HARNESS_GUIDE.it.md) · [Harness guide (English)](docs/ai/HARNESS_GUIDE.md)
+
 ## Funzionalità
 
 - **Page object suddivisi in tre file**: locator, azioni e classe della pagina restano separati,

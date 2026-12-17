@@ -39,7 +39,18 @@ Ask these in order. Each answer maps to one `cleanup-bootstrap.ts` flag.
    - `a11y` selected → run the `setup-a11y` skill now (it asks for the WCAG target).
    - `zap-passive` or `zap-active` selected → run the `setup-zap-passive` skill now (it asks about a local ZAP/Docker run and a GitHub workflow).
 
-4. **Graphify knowledge graph (`graphify-out/`)?** No → `--no-graphify`. The CLI-free `.graphify/manifest.json` index stays.
+4. **Claude subagents** — only when `claude` is in the selected assistants. Show this table of recommended defaults:
+
+   | Nickname (in `description:`) | Subagent (`name:`)    | Model    |
+   | ---------------------------- | --------------------- | -------- |
+   | `Indexer`                    | `doc-ingester`        | `haiku`  |
+   | `Test Analyst`               | `scenario-discoverer` | `sonnet` |
+   | `Gatekeeper`                 | `scenario-reviewer`   | `opus`   |
+   | `Automator`                  | `test-writer`         | `sonnet` |
+
+   Ask whether to keep the recommended models and nicknames, or override any `model:` (`haiku` / `sonnet` / `opus`) and nickname. Edit `.claude/agents/<name>.md` accordingly: change only the `model:` value and the bold nickname at the start of `description:`. Keep every `name:` kebab-case, and update the nicknames and models in the `CLAUDE.md` routing table and `docs/ai/HARNESS_GUIDE*.md` to match. Do this before Step 3, since `--agents` without `claude` deletes `.claude/` (including `.claude/agents/`).
+
+5. **Graphify knowledge graph (`graphify-out/`)?** No → `--no-graphify`. The CLI-free `.graphify/manifest.json` index stays.
 
 Run `setup-a11y` / `setup-zap-passive` **before** Step 3: cleanup deletes those skills and everything of a capability the user declined.
 
@@ -53,7 +64,7 @@ npm run setup:cleanup -- --agents=claude,copilot --layers=ui,api,contract,mobile
 
 ## Step 3 — Self-cleanup
 
-1. Run the approved command without `--dry-run`. It removes the unselected assistants' files (`.claude/` and `CLAUDE.md` without `claude`; `.github/prompts/` and `.github/copilot-instructions.md` without `copilot`; `AGENTS.md` when only `claude` is kept), prunes `playwright.config.ts`, `.github/workflows/ci.yml` and `package.json` to the chosen browsers, deletes declined capabilities, deletes `bootstrap-repo`, `setup-a11y` and `setup-zap-passive`, and records the choice in `config/project-profile.json` so `npm run ai:skills:sync` never recreates what was removed.
+1. Run the approved command without `--dry-run`. It removes the unselected assistants' files (`.claude/` including `.claude/agents/`, and `CLAUDE.md`, without `claude`; `.github/prompts/` and `.github/copilot-instructions.md` without `copilot`; `AGENTS.md` when only `claude` is kept), prunes `playwright.config.ts`, `.github/workflows/ci.yml` and `package.json` to the chosen browsers, deletes declined capabilities, deletes `bootstrap-repo`, `setup-a11y` and `setup-zap-passive`, and records the choice in `config/project-profile.json` so `npm run ai:skills:sync` never recreates what was removed.
 2. Run `npm install` if the `a11y` layer was not kept and removed `@axe-core/playwright`, so `package-lock.json` follows.
 3. Run `npx playwright install <engines>` for exactly the engines `npm run browser:check` names, and nothing else.
 4. Run `npm run ai:skills:sync`, `npm run format`, then `npm run verify:agent`. Fix failures at the cause; never loosen a check. Repeat from the failing gate, at most five attempts, then report what is left.

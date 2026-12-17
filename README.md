@@ -19,6 +19,8 @@ Two paths, each a copy-paste walkthrough with exact commands, AI prompts and exp
 
 👉 [Step-by-step guide (English)](docs/setup/SETUP.en.md) · [Guida passo-passo (Italiano)](docs/setup/SETUP.it.md)
 
+🤖 **How the AI harness works and which skill to start from:** [Harness guide (English)](docs/ai/HARNESS_GUIDE.md) · [Guida all'harness (Italiano)](docs/ai/HARNESS_GUIDE.it.md)
+
 ## How to use it
 
 Once the project is set up, pick the line that matches what you have in hand and follow its recipe.
@@ -487,6 +489,10 @@ each assistant: `.claude/skills/` and `.claude/agents/` for Claude Code, `.githu
 Copilot, and the skill list in `AGENTS.md` for Codex. Only the assistants enabled in
 `config/project-profile.json` are generated. Never edit those generated files by hand.
 
+For Claude Code, `.claude/agents/` also holds four hand-written QA subagents (`doc-ingester`,
+`scenario-discoverer`, `scenario-reviewer`, `test-writer`); see the routing table in
+[`CLAUDE.md`](CLAUDE.md). `bootstrap-repo` lets you change their models and nicknames.
+
 For Claude Code, `.claude/settings.json` also adds two hooks: one blocks edits that break
 mechanically checkable guidelines (such as XPath selectors), the other lints and formats each
 TypeScript file after it is written. It also stops the assistant from reading or editing `.env`.
@@ -503,6 +509,7 @@ write-back.
 | `scripts/harness/failure-extractor.ts`     | Turns a Playwright JSON report into one short summary per failed test (title, category, `file:line`, expected vs received). Feed it to the next fix attempt, not the raw report                                                                   |
 | `scripts/harness/graphify-sync.ts`         | Lists the page objects, schemas, endpoints, data and troubleshooting notes a task changed, merges them into `.graphify/manifest.json` (skipped when `.graphify/` is missing), and runs `graphify update .` when `graphify-out/` and the CLI exist |
 | PreToolUse guard (`.claude/settings.json`) | Claude Code blocks web search, web fetch and Playwright MCP navigation until the session has read or searched `.graphify/` (`.claude/scripts/enforce-graphify-first.mjs`)                                                                         |
+| PreToolUse guard (`.claude/settings.json`) | Claude Code blocks `Write` over an existing `docs/test-plans/<feature>.<layer>.md` and tells the agent to read it and use `Edit` (`.claude/scripts/prevent-layer-rewrite.mjs`)                                                                    |
 
 ```sh
 PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/report.json \
