@@ -26,6 +26,15 @@ The reference format for a finished plan is `docs/test-plans/example-order-check
 - Quote every oracle verbatim from the plan or its test basis. A test whose result cannot be quoted is flagged under Completeness.
 - A result the plan does not state goes under **Evidence still needed** in the report. It never counts as a pass or makes a test ready.
 
+## Layer scope (decide this first)
+
+Review only the test types the project uses, so the report is not flooded with layers nobody selected.
+
+1. **Per-run scope wins.** If the user's prompt names a scope (for example "review only ui and a11y" or "only e2e"), use exactly that. Treat `e2e` as `ui`.
+2. **Otherwise read `config/project-profile.json`** and use its `"layers"` array (for example `["ui", "a11y"]`).
+3. **If the file is missing or `"layers"` is unset**, ask the user which test types to include (`ui`, `api`, `contract`, `a11y`, `mobile`, `db`, `zap-passive`, `zap-active`) with `ask_user` before reviewing. Do not assume.
+4. Audit only tests, checks and findings that belong to the in-scope layers. For every layer left out, do not write a section: end the report with a single line, `Skipped: <layers> (out of scope)`. For example, check 6 (contract and mock hygiene) runs only when `contract` or `ui` is in scope, and the accessibility practice check only when `a11y` is.
+
 ## Scope
 
 Review the plan file(s) the user names. If none is named, review every file matching
@@ -90,6 +99,8 @@ List every unstated result, `unknown` input, or oracle you could not quote, with
 READY / NEEDS ATTENTION / BLOCKED
 
 Only a READY verdict lets `autonomous-task` implement the plan.
+
+Skipped: <out-of-scope layers> (out of scope)
 ```
 
 ## Checkpoint 1 — human sign-off (plan and oracles)
