@@ -1,5 +1,5 @@
 ---
-description: 'Place tests on the pyramid and in the pipeline, following the ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO) test-layering strategy. Use when the user runs /test-pyramid-layers or $test-pyramid-layers, or asks where a test should run, what to automate, or how quality fits CI, delivery, or release.'
+description: 'Place tests on the pyramid and in the pipeline, following the ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO) test-layering strategy. Use when the user runs /test-pyramid-layers or $test-pyramid-layers, or asks where a test should run, which layer a test belongs on, or how quality fits CI, delivery, or release.'
 agent: agent
 ---
 
