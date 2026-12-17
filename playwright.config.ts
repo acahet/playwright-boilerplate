@@ -18,7 +18,12 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? '100%' : undefined,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // json feeds `npm run runs:compare`; CI passes its own --reporter list, which replaces this one.
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    ['json', { outputFile: 'test-runs/last-run.json' }],
+  ],
   use: { baseURL: environment.BASE_URL, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   webServer:
     environment.ENV === 'local'
