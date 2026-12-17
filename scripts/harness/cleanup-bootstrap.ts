@@ -52,8 +52,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 export const SETUP_SKILLS = ['bootstrap-repo', 'setup-a11y', 'setup-zap-passive'];
 
-// Survive every cleanup so a lean project can grow new layers later.
-export const PROTECTED_PATHS = ['scripts/harness/add-layer.mjs', '.agents/skills/add-layer'];
+// Survive every cleanup so a lean project can grow new layers and take newer releases later.
+export const PROTECTED_PATHS = [
+  'scripts/harness/add-layer.mjs',
+  '.agents/skills/add-layer',
+  'scripts/harness/update-boilerplate.ts',
+  '.agents/skills/update-boilerplate',
+];
 
 export const BOILERPLATE_REPO = 'https://github.com/acahet/playwright-boilerplate.git';
 

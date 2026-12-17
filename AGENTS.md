@@ -37,5 +37,6 @@ files directly.
 - [`setup-zap-passive`](.agents/skills/setup-zap-passive/SKILL.md) — Opt-in bootstrap for OWASP ZAP passive security checks in this repository — pins the ZAP version, Docker image and passive rule levels in config/zap, routes Playwright through an optional ZAP proxy, adds a version-checking passive-alert gate script with unit tests, and optionally a GitHub Actions workflow.
 - [`state-transitions`](.agents/skills/state-transitions/SKILL.md) — Derive tests from a behavior model (state or workflow), following ISTQB Certified Tester – Model-Based Testing (CT-MBT) and CTAL-TA State Transition Testing.
 - [`test-pyramid-layers`](.agents/skills/test-pyramid-layers/SKILL.md) — Place tests on the pyramid and in the pipeline, following the ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO) test-layering strategy.
+- [`update-boilerplate`](.agents/skills/update-boilerplate/SKILL.md) — Bring a repository that was bootstrapped from this Playwright boilerplate up to a newer boilerplate release — applies the boilerplate's own changes between the recorded release and the target with a three-way merge, keeps the layers and assistants the project pruned out, resolves conflicts with the user, regenerates skill entry points and verifies.
 
 <!-- skills:end -->

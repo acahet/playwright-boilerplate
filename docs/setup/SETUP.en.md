@@ -269,6 +269,51 @@ git add -A && git commit -m "chore: add a11y and contract layers"
 
 ---
 
+## Playbook D — Take a Newer Boilerplate Release
+
+For a project bootstrapped from this boilerplate that wants a newer release. The update applies only
+the boilerplate's own changes between the release recorded in `config/project-profile.json`
+(`boilerplateVersion`) and the target, with a three-way merge: your edits are kept, and lines that
+both sides changed become conflict markers. Layers and assistants your project pruned stay out, and so
+do new files inside them. `CHANGELOG.md`, the profile and generated skill entry points are never
+patched, and `package.json` keeps your own version.
+
+### D1. Preview
+
+```sh
+git status --short && git checkout -b chore/boilerplate-update
+npm run boilerplate:update -- --dry-run
+```
+
+Expected: `Boilerplate <from> -> <to>`, then one `apply` line per file and one `skip` line per
+file your project removed. Add `--to <version>` for a release other than the newest, and
+`--source <path-or-url>` to read a local clone (default: `BOILERPLATE_SOURCE`, then
+`boilerplateRepo`).
+
+**Project bootstrapped before `boilerplate:update` existed?** Run the command once from the target
+release, then delete the copy (Node 22.18 or newer):
+
+```sh
+git fetch https://github.com/acahet/playwright-boilerplate.git tag playwright-boilerplate-v<to> --no-tags
+git show playwright-boilerplate-v<to>:scripts/harness/update-boilerplate.ts > update-boilerplate.ts
+node update-boilerplate.ts --to <to> --dry-run
+```
+
+### D2. Apply, resolve, verify
+
+```sh
+npm run boilerplate:update
+git diff --name-only --diff-filter=U   # files with conflict markers, if any
+npm install && npm run ai:skills:sync && npm run format && npm run verify:agent
+git add -A && git commit -m "chore: update to boilerplate <to>"
+```
+
+Keep project-specific values (URLs, browsers, your scripts) when you resolve a conflict, and take the
+boilerplate's change to shared tooling. Read the release notes of the target for steps that need a
+decision. With an assistant, ask: _"Run the update-boilerplate skill for this repository."_
+
+---
+
 ## What if something goes wrong?
 
 | Symptom                                          | Fix                                                                                                                                          |

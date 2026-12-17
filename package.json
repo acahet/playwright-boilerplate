@@ -38,6 +38,7 @@
     "ai:skills:check": "node scripts/check-ai-skills.ts",
     "setup:cleanup": "node scripts/harness/cleanup-bootstrap.ts",
     "layer:add": "node scripts/harness/add-layer.mjs",
+    "boilerplate:update": "node scripts/harness/update-boilerplate.ts",
     "guidelines:check": "node scripts/check-guidelines.mjs",
     "verify:agent": "npm run browser:check && npm run guidelines:check && npm run type:check && npm run lint && npm run format:check && npm run test:unit && npm run test:changed",
     "playwright:image:check": "node scripts/check-playwright-image.ts",
