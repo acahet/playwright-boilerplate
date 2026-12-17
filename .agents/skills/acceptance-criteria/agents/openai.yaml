@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Acceptance Criteria'
+  short_description: 'ISTQB CT-AcT: Write acceptance criteria and tests, and state the acceptance verdict'
+  default_prompt: 'Use $acceptance-criteria to write acceptance criteria for this story.'

@@ -332,6 +332,8 @@ once in `.agents/skills/<name>/SKILL.md` and shared by every supported assistant
 | `state-transitions`          | Derives tests from a state or workflow model                                          |
 | `test-pyramid-layers`        | Places each test on a layer and tags it                                               |
 | `accessibility-checks`       | Checks a screen or story for accessibility barriers                                   |
+| `acceptance-criteria`        | Writes acceptance criteria and tests for a story, and states the verdict              |
+| `security-tests`             | Plans security tests and reports findings, without exploits                           |
 | `bootstrap-repo`             | One-time: configures the boilerplate for a project, then removes what it does not use |
 | `setup-a11y`                 | Opt-in: wires axe-core with a pinned, shared WCAG rule set                            |
 | `setup-zap-passive`          | Opt-in: pins OWASP ZAP and adds a passive-alert gate                                  |
