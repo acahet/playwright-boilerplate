@@ -19,6 +19,8 @@ Two paths, each a copy-paste walkthrough with exact commands, AI prompts and exp
 
 👉 [Step-by-step guide (English)](docs/setup/SETUP.en.md) · [Guida passo-passo (Italiano)](docs/setup/SETUP.it.md)
 
+🤖 **How the AI harness works and which skill to start from:** [Harness guide (English)](docs/ai/HARNESS_GUIDE.md) · [Guida all'harness (Italiano)](docs/ai/HARNESS_GUIDE.it.md)
+
 ## Quick Start & Graphify Setup (No MCP)
 
 Opening this repository in Claude Code, GitHub Copilot or Codex loads [AGENTS.md](AGENTS.md), the
