@@ -46,6 +46,28 @@ Regola d'oro: **`discover-test-scenarios` → `review-scenarios` (approvazione u
 `delegate-to-claude` (Codex che guida Claude) non è ancora in `.agents/skills/` di questo repo:
 aggiungila prima di usarla.
 
+## Routing dei subagent (Claude Code)
+
+Quattro subagent di Claude Code in `.claude/agents/` dividono il flusso QA; nickname e modelli sono configurabili in `bootstrap-repo`.
+
+| Nickname     | Subagent (`name:`)    | Model    | Tools                               | Role                                                                    |
+| ------------ | --------------------- | -------- | ----------------------------------- | ----------------------------------------------------------------------- |
+| Indexer      | `doc-ingester`        | `haiku`  | Bash, Read, Glob                    | `npm run docs:ingest`, verify `docs/functional-analysis/md/`, PII check |
+| Test Analyst | `scenario-discoverer` | `sonnet` | Read, Grep, Glob, Write             | Drafts the plan in `docs/test-plans/`, no specs                         |
+| Gatekeeper   | `scenario-reviewer`   | `opus`   | Read, Grep, Glob (read-only)        | Audits gaps, mocks and a11y, then waits for human sign-off              |
+| Automator    | `test-writer`         | `sonnet` | Read, Grep, Glob, Write, Edit, Bash | Only after approval: Zod, POMs, specs, `npm run verify:agent`           |
+
+```mermaid
+flowchart LR
+    Docs["PDF / Word / MD Specs"] --> Ingest["Indexer (doc-ingester)<br/>Model: haiku<br/>docs:ingest + PII check"]
+    Ingest --> Discover["Test Analyst (scenario-discoverer)<br/>Model: sonnet<br/>Drafts test plan"]
+    Discover --> Review["Gatekeeper (scenario-reviewer)<br/>Model: opus (Read-Only)<br/>Audits gaps, mocks & a11y"]
+    Review --> Gate{"Human Sign-Off<br/>Approve test plan"}
+    Gate -- "Changes needed" --> Discover
+    Gate -- "Approved" --> Write["Automator (test-writer)<br/>Model: sonnet / haiku<br/>Writes Zod, POMs & specs"]
+    Write --> Verify["npm run verify:agent"]
+```
+
 ## 3. Come prevenire le allucinazioni
 
 - **Grounding:** l'AI cerca in `graphify-out/` e nelle specifiche ingerite prima di rispondere o modificare.
