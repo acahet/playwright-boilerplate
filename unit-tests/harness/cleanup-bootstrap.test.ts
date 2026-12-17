@@ -256,6 +256,7 @@ describe('runCleanup', () => {
       'config/zap/zap.config.json',
       'scripts/security/zap-passive-check.mjs',
       'graphify-out/graph.json',
+      'unit-tests/harness/cleanup-bootstrap.test.ts',
     ]) {
       write(file);
     }
@@ -279,10 +280,11 @@ describe('runCleanup', () => {
 
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
-  it('only removes the one-time setup skills when no flags are given', () => {
+  it('only removes the one-time setup skills and bootstrap tests when no flags are given', () => {
     run([]);
     assert.ok(!exists('.agents/skills/bootstrap-repo') && !exists('.agents/skills/setup-a11y'));
     assert.ok(!exists('.agents/skills/setup-zap-passive'));
+    assert.ok(!exists('unit-tests/harness/cleanup-bootstrap.test.ts'));
     assert.ok(exists('.agents/skills/accessibility-checks') && exists('.claude/settings.json'));
     assert.ok(exists('config/zap/zap.config.json') && exists('src/pages'));
   });
