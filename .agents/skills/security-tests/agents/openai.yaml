@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Security Tests'
+  short_description: 'ISTQB Security Test Engineer: Plan, design and report security tests without exploits'
+  default_prompt: 'Use $security-tests to design security tests for this feature.'
