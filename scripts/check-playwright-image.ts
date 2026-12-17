@@ -1,6 +1,7 @@
 // Fails when the Playwright container image tag in .github/workflows/ci.yml does not match the
 // exact @playwright/test version pinned in package.json and resolved in package-lock.json.
 // Plain Node, no dependencies. Run with `npm run playwright:image:check`.
+import { parseObject, isObject } from './json.ts';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -9,10 +10,16 @@ const EXACT_RE = /^\d+\.\d+\.\d+$/;
 
 /**
  * Compares the CI image tag with the pinned and locked @playwright/test versions.
- * @param {{ imageTag: string | null, pinned: string | null, locked: string | null }} versions
- * @returns {string[]} one message per problem; empty when everything matches
  */
-export function checkPlaywrightImage({ imageTag, pinned, locked }) {
+export function checkPlaywrightImage({
+  imageTag,
+  pinned,
+  locked,
+}: {
+  imageTag: string | null;
+  pinned: string | null;
+  locked: string | null;
+}) {
   const problems = [];
   if (!imageTag) {
     problems.push(
@@ -46,19 +53,24 @@ export function checkPlaywrightImage({ imageTag, pinned, locked }) {
   return problems;
 }
 
-export function extractImageTag(workflowText) {
+export function extractImageTag(workflowText: string) {
   return IMAGE_RE.exec(workflowText)?.[1] ?? null;
 }
 
 function main() {
-  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-  const pkg = JSON.parse(read('package.json'));
-  const lock = JSON.parse(read('package-lock.json'));
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const pkg = parseObject(read('package.json'));
+  const lock = parseObject(read('package-lock.json'));
+  const version = (object: unknown, key: string) =>
+    isObject(object) && typeof object[key] === 'string' ? object[key] : null;
   const problems = checkPlaywrightImage({
     imageTag: extractImageTag(read('.github/workflows/ci.yml')),
     pinned:
-      pkg.devDependencies?.['@playwright/test'] ?? pkg.dependencies?.['@playwright/test'] ?? null,
-    locked: lock.packages?.['node_modules/@playwright/test']?.version ?? null,
+      version(pkg.devDependencies, '@playwright/test') ??
+      version(pkg.dependencies, '@playwright/test'),
+    locked: isObject(lock.packages)
+      ? version(lock.packages['node_modules/@playwright/test'], 'version')
+      : null,
   });
   if (problems.length > 0) {
     for (const problem of problems) console.error(`playwright:image:check: ${problem}`);

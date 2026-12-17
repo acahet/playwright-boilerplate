@@ -5,7 +5,7 @@ import {
   extractBrowserRefs,
   installCommand,
   resolveRequiredEngines,
-} from '../../scripts/check-browser-install.mjs';
+} from '#scripts/check-browser-install.ts';
 
 const DEVICES = {
   'Desktop Chrome': { defaultBrowserType: 'chromium' },
@@ -69,7 +69,7 @@ describe('checkBrowserInstall', () => {
   };
 
   it('passes when every required binary exists, ignoring unused ones', () => {
-    const exists = (file) => file !== executablePaths.firefox;
+    const exists = (file: string) => file !== executablePaths.firefox;
     assert.deepEqual(
       checkBrowserInstall({
         required: ['chromium', 'webkit'],
@@ -89,6 +89,7 @@ describe('checkBrowserInstall', () => {
       exists: (file) => file === executablePaths.chromium,
     });
     assert.equal(rest.length, 0);
+    assert.ok(message);
     assert.match(message, /1\.65\.2/);
     assert.match(message, /webkit-2/);
     assert.ok(message.includes('Run: npx playwright install webkit'));
@@ -103,7 +104,7 @@ describe('checkBrowserInstall', () => {
       exists: () => true,
     });
     assert.equal(problems.length, 1);
-    assert.ok(problems[0].includes(installCommand(['chromium'])));
+    assert.ok(problems[0]?.includes(installCommand(['chromium'])));
   });
 
   it('only flags unused installed engines in strict mode', () => {
@@ -115,6 +116,7 @@ describe('checkBrowserInstall', () => {
     };
     assert.deepEqual(checkBrowserInstall(input), []);
     const [message] = checkBrowserInstall({ ...input, strict: true });
+    assert.ok(message);
     assert.match(message, /firefox, webkit installed but no playwright\.config\.ts project/);
   });
 

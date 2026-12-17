@@ -1,20 +1,18 @@
 // Verifies the AI assistant entry points for the assistants enabled in config/project-profile.json
 // (`aiAgents`, default all) or `--agents=claude,copilot`:
 //   - generated skill stubs, subagents, prompts and the AGENTS.md index match .agents/skills
-//   - every file an enabled assistant needs exists (see AGENT_REQUIRED in ai-agents.mjs)
+//   - every file an enabled assistant needs exists (see AGENT_REQUIRED in ai-agents.ts)
 //   - nothing of a disabled assistant is left behind (run `npm run setup:cleanup`)
 //
-//   node scripts/check-ai-skills.mjs [--agents=claude,copilot]
+//   node scripts/check-ai-skills.ts [--agents=claude,copilot]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { excludedPaths, requiredPaths, resolveAgents } from './ai-agents.mjs';
-import { planSync, ROOT } from './sync-ai-skills.mjs';
+import { type Agent, excludedPaths, requiredPaths, resolveAgents } from './ai-agents.ts';
+import { planSync, ROOT } from './sync-ai-skills.ts';
 
-/**
- * @returns {string[]} one message per problem; empty when everything is in sync
- */
-export function checkAiSkills({ root = ROOT, agents }) {
+/** Returns one message per problem, or an empty list when everything is in sync. */
+export function checkAiSkills({ root = ROOT, agents }: { root?: string; agents: Agent[] }) {
   const problems = [];
   for (const file of requiredPaths(agents)) {
     if (!fs.existsSync(path.join(root, file))) {

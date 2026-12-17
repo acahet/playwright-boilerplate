@@ -6,7 +6,10 @@
   "description": "Reusable Playwright template with typed configuration, composed fixtures and page objects.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "^22.18.0 || >=24"
+  },
+  "imports": {
+    "#scripts/*": "./scripts/*"
   },
   "scripts": {
     "test": "playwright test --grep-invert @destructive",
@@ -23,22 +26,22 @@
     "test:firefox": "playwright test --project=firefox --grep-invert @destructive",
     "test:webkit": "playwright test --project=webkit --grep-invert @destructive",
     "test:list": "playwright test --list",
-    "test:unit": "node --test \"unit-tests/**/*.test.mjs\"",
+    "test:unit": "node --test \"unit-tests/**/*.test.{mjs,ts}\"",
     "report": "playwright show-report",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "type:check": "tsc --noEmit",
+    "type:check": "tsc --noEmit && tsc -p tsconfig.tooling.json",
     "format": "node scripts/format.mjs",
     "format:check": "prettier --check .",
     "prepare": "husky",
-    "ai:skills:sync": "node scripts/sync-ai-skills.mjs",
-    "ai:skills:check": "node scripts/check-ai-skills.mjs",
-    "setup:cleanup": "node scripts/harness/cleanup-bootstrap.mjs",
+    "ai:skills:sync": "node scripts/sync-ai-skills.ts",
+    "ai:skills:check": "node scripts/check-ai-skills.ts",
+    "setup:cleanup": "node scripts/harness/cleanup-bootstrap.ts",
     "layer:add": "node scripts/harness/add-layer.mjs",
     "guidelines:check": "node scripts/check-guidelines.mjs",
     "verify:agent": "npm run browser:check && npm run guidelines:check && npm run type:check && npm run lint && npm run format:check && npm run test:unit && npm run test:changed",
-    "playwright:image:check": "node scripts/check-playwright-image.mjs",
-    "browser:check": "node scripts/check-browser-install.mjs"
+    "playwright:image:check": "node scripts/check-playwright-image.ts",
+    "browser:check": "node scripts/check-browser-install.ts"
   },
   "lint-staged": {
     "*.{ts,js,mjs}": [

@@ -1,11 +1,16 @@
-function cell(name) {
+export interface SummaryRow {
+  name: string;
+  status: string;
+  duration: number;
+}
+function cell(name: string) {
   return name
     .replace(/\s+/g, ' ')
     .replace(/[&<>|\\`*_~[\]]/g, (char) => `&#${char.charCodeAt(0)};`);
 }
 
-export function summary(title, rows) {
-  const counts = {};
+export function summary(title: string, rows: SummaryRow[]) {
+  const counts: Record<string, number> = {};
   for (const { status } of rows) counts[status] = (counts[status] ?? 0) + 1;
   const totals = Object.entries(counts)
     .map(([status, count]) => `${count} ${status}`)

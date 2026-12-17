@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPlaywrightImage, extractImageTag } from '../../scripts/check-playwright-image.mjs';
+import { checkPlaywrightImage, extractImageTag } from '#scripts/check-playwright-image.ts';
 
 describe('checkPlaywrightImage', () => {
   it('passes when tag, pin and lockfile match', () => {
@@ -12,6 +12,7 @@ describe('checkPlaywrightImage', () => {
 
   it('names both versions when the tag differs', () => {
     const [msg] = checkPlaywrightImage({ imageTag: '1.62.0', pinned: '1.63.0', locked: '1.63.0' });
+    assert.ok(msg);
     assert.match(msg, /v1\.62\.0/);
     assert.match(msg, /1\.63\.0/);
     assert.match(msg, /ci\.yml/);
@@ -19,11 +20,13 @@ describe('checkPlaywrightImage', () => {
 
   it('reports a missing tag', () => {
     const [msg] = checkPlaywrightImage({ imageTag: null, pinned: '1.63.0', locked: '1.63.0' });
+    assert.ok(msg);
     assert.match(msg, /No Playwright image tag/);
   });
 
   it('rejects a ranged version', () => {
     const [msg] = checkPlaywrightImage({ imageTag: '1.63.0', pinned: '^1.63.0', locked: '1.63.0' });
+    assert.ok(msg);
     assert.match(msg, /exact version/);
   });
 });

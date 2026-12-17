@@ -1,3 +1,4 @@
+import type { Agent } from '#scripts/ai-agents.ts';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,9 +11,9 @@ import {
   requiredPaths,
   resolveAgents,
   serializeAgents,
-} from '../../scripts/ai-agents.mjs';
-import { applySync, planSync } from '../../scripts/sync-ai-skills.mjs';
-import { checkAiSkills } from '../../scripts/check-ai-skills.mjs';
+} from '#scripts/ai-agents.ts';
+import { applySync, planSync } from '#scripts/sync-ai-skills.ts';
+import { checkAiSkills } from '#scripts/check-ai-skills.ts';
 
 describe('parseAgents', () => {
   it('defaults to all and accepts comma-separated subsets in canonical order', () => {
@@ -51,12 +52,12 @@ describe('agent paths', () => {
 });
 
 describe('sync and check with a subset of assistants', () => {
-  let root;
-  const write = (rel, content) => {
+  let root: string;
+  const write = (rel: string, content: string) => {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.writeFileSync(path.join(root, rel), content);
   };
-  const exists = (rel) => fs.existsSync(path.join(root, rel));
+  const exists = (rel: string) => fs.existsSync(path.join(root, rel));
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-'));
@@ -73,7 +74,7 @@ describe('sync and check with a subset of assistants', () => {
 
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
-  const sync = (agents) => {
+  const sync = (agents: Agent[]) => {
     const plan = planSync({ root, agents });
     applySync({ root, ...plan, log: () => {} });
   };
