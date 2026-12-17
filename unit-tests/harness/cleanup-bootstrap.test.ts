@@ -246,6 +246,7 @@ describe('runCleanup', () => {
     }
     for (const file of [
       '.claude/settings.json',
+      '.claude/agents/test-writer.md',
       'unit-tests/hooks/guard-paths.test.mjs',
       '.github/prompts/a.prompt.md',
       '.github/copilot-instructions.md',
@@ -286,12 +287,14 @@ describe('runCleanup', () => {
     assert.ok(!exists('.agents/skills/setup-zap-passive'));
     assert.ok(!exists('unit-tests/harness/cleanup-bootstrap.test.ts'));
     assert.ok(exists('.agents/skills/accessibility-checks') && exists('.claude/settings.json'));
+    assert.ok(exists('.claude/agents/test-writer.md'));
     assert.ok(exists('config/zap/zap.config.json') && exists('src/pages'));
   });
 
   it('keeps Copilot only: removes Claude files and records it in the profile', () => {
     run(['--agents=copilot']);
     assert.ok(!exists('.claude') && !exists('CLAUDE.md') && !exists('unit-tests/hooks'));
+    assert.ok(!exists('.claude/agents/test-writer.md'));
     assert.ok(exists('.github/prompts') && exists('AGENTS.md'));
     assert.equal(readProfile(root).aiAgents, 'copilot');
   });

@@ -368,6 +368,10 @@ each assistant: `.claude/skills/` and `.claude/agents/` for Claude Code, `.githu
 Copilot, and the skill list in `AGENTS.md` for Codex. Only the assistants enabled in
 `config/project-profile.json` are generated. Never edit those generated files by hand.
 
+For Claude Code, `.claude/agents/` also holds four hand-written QA subagents (`doc-ingester`,
+`scenario-discoverer`, `scenario-reviewer`, `test-writer`); see the routing table in
+[`CLAUDE.md`](CLAUDE.md). `bootstrap-repo` lets you change their models and nicknames.
+
 For Claude Code, `.claude/settings.json` also adds two hooks: one blocks edits that break
 mechanically checkable guidelines (such as XPath selectors), the other lints and formats each
 TypeScript file after it is written. It also stops the assistant from reading or editing `.env`.
