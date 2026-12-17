@@ -19,6 +19,126 @@ Two paths, each a copy-paste walkthrough with exact commands, AI prompts and exp
 
 👉 [Step-by-step guide (English)](docs/setup/SETUP.en.md) · [Guida passo-passo (Italiano)](docs/setup/SETUP.it.md)
 
+## How to use it
+
+Once the project is set up, pick the line that matches what you have in hand and follow its recipe.
+You start a skill by typing `/<skill>` in Claude Code or Copilot, or `$<skill>` in Codex. You can
+also describe the task in plain words and the assistant picks the skill.
+
+| You have…                                           | Recipe                                                     |
+| --------------------------------------------------- | ---------------------------------------------------------- |
+| A specification as PDF, Word, Excel or PowerPoint   | [1. From a document to tests](#1-from-a-document-to-tests) |
+| A ticket or user story, no document                 | [2. From a story to tests](#2-from-a-story-to-tests)       |
+| Tests that already exist and you want them reviewed | [3. Review existing tests](#3-review-existing-tests)       |
+| A test plan someone else wrote                      | [4. Review a test plan](#4-review-a-test-plan)             |
+| A failing or flaky test                             | [5. Fix a failing test](#5-fix-a-failing-test)             |
+| A question: is it worth automating?                 | [6. Decide what to automate](#6-decide-what-to-automate)   |
+| One screen to check for accessibility or security   | [7. Check one screen](#7-check-one-screen)                 |
+| A finished branch                                   | [8. Before a pull request](#8-before-a-pull-request)       |
+| A project to keep up to date or extend              | [9. Maintain the project](#9-maintain-the-project)         |
+
+Every recipe that writes tests stops twice for a person: once to approve the plan, once to approve
+an automation decision. No answer is not an approval.
+
+### 1. From a document to tests
+
+1. **Convert the document to Markdown.** Install the converter once with
+   `uv tool install "markitdown[all]"`, then convert each file into one folder:
+
+   ```sh
+   mkdir -p ../functional-docs
+   markitdown checkout-spec.pdf  > ../functional-docs/checkout-spec.md
+   markitdown checkout-rules.docx > ../functional-docs/checkout-rules.md
+   markitdown price-table.xlsx   > ../functional-docs/price-table.md   # each sheet becomes a table
+   ```
+
+   Open the result and check it. A scanned PDF has no text to extract and comes out nearly empty:
+   run it through OCR first. Keep these files out of the repository when they hold customer data.
+
+2. **Tell the skills where the documents are.** Add `FUNCTIONAL_DOCS_DIR=../functional-docs` to
+   `.env`. If you also have the application's code, add `DOMAIN_REPOS=frontend=../my-frontend`.
+
+3. **Draft the plan.** Run `/discover-test-scenarios` and name the feature, for example
+   "checkout with a discount code". It reads the documents, finds the page objects and fixtures you
+   can reuse, and writes `docs/test-plans/<feature>.md`. When the documents have no testable
+   acceptance criteria, it writes them first with `acceptance-criteria`.
+
+4. **Deepen the plan where it matters** (optional; each skill adds to the same plan):
+   - `/boundary-and-risk-analysis` for fields, rules and limits;
+   - `/state-transitions` for statuses and workflows;
+   - `/accessibility-checks` and `/security-tests` for the screens and data involved;
+   - `/test-pyramid-layers` to put each case on the cheapest layer that proves it.
+
+5. **Gate the plan.** Run `/review-scenarios docs/test-plans/<feature>.md` until it says READY.
+   Read the plan, then add `Approved-By: human` to its header yourself.
+
+6. **Implement.** Run `/autonomous-task docs/test-plans/<feature>.md`. It writes the page objects,
+   fixtures and specs, runs `npm run verify:agent`, fixes its own failures (at most 5 attempts) and
+   has `pom-reviewer` check the result.
+
+7. **Check what changed.** Run `npm run runs:baseline` on a green run before step 6, and
+   `npm run runs:compare` after it. See [Compare two runs](#compare-two-runs).
+
+### 2. From a story to tests
+
+1. Run `/acceptance-criteria` with the story pasted in. It returns criteria numbered `AC-1`,
+   `AC-2`… and marks anything it had to guess as `unknown`. Answer those before going on.
+2. Continue with step 3 of [recipe 1](#1-from-a-document-to-tests), pasting the criteria instead of
+   pointing at documents.
+
+### 3. Review existing tests
+
+| What you want to know                                 | Run                                                            |
+| ----------------------------------------------------- | -------------------------------------------------------------- |
+| Do these page objects and specs follow the POM rules? | `/pom-reviewer src/pages/checkout src/tests/ui/checkout`       |
+| Fix a spec that has raw locators or hard-coded data   | `/refactor-spec src/tests/ui/checkout.spec.ts`                 |
+| Is everything on this branch fine to merge?           | `/review-branch <branch>`                                      |
+| What is in this GitHub pull request, and is it ready? | `/investigate-pr <number>`                                     |
+| Are the tests on the right layer (unit, API or UI)?   | `/test-pyramid-layers` on the folder or the plan               |
+| Is the suite paying off? Flaky rate, run time, upkeep | `/automation-roi` (see [recipe 6](#6-decide-what-to-automate)) |
+
+`pom-reviewer` and `review-branch` only report; nothing changes until you ask for the fixes.
+
+### 4. Review a test plan
+
+Run `/review-scenarios docs/test-plans/<plan>.md`. It checks completeness, test data, merge
+coherence and whether each case can be automated, and ends with READY, NEEDS ATTENTION or BLOCKED
+and an `Evidence still needed` list.
+
+### 5. Fix a failing test
+
+1. Run `/debug-test <spec path>` and paste the error. It classifies the failure, reproduces it
+   narrowly and fixes the cause without loosening an assertion.
+2. Run `/log-test-error` to record the cause and fix in `docs/troubleshooting.md`.
+3. When a whole run went red, `npm run runs:compare` shows which tests regressed, which are new
+   failures and which were already failing.
+
+### 6. Decide what to automate
+
+Run `/automation-roi` with the candidate tests or a plan. It writes a recommendation to
+`docs/automation-decisions/<topic>.md` with the break-even point and the metrics to watch, then
+stops. Nothing is automated until a person sets `Approved-By: human` and `Status: Approved` in that
+file; `autonomous-task` checks it.
+
+### 7. Check one screen
+
+- `/accessibility-checks` with the screen or story: barriers per surface (keyboard, focus, screen
+  reader, zoom). Automated axe checks are the `a11y` layer.
+- `/security-tests` with the feature: who may do what, refusals to expect, sessions and input.
+  Automated passive scanning is the `zap-passive` layer.
+
+### 8. Before a pull request
+
+1. `/review-branch <branch>`: the checks plus a review against this repository's rules.
+2. `/pr-description-writer`: a short description, and it flags unrelated changes in the diff.
+3. `/safe-rename` before renaming or changing any value that more than one file uses.
+
+### 9. Maintain the project
+
+- `/add-layer`: bring back a layer the bootstrap removed, such as `a11y` or `api`.
+- `npm run boilerplate:update` (or `/update-boilerplate`): take a newer boilerplate release
+  ([guide](docs/setup/SETUP.en.md#playbook-d--take-a-newer-boilerplate-release)).
+
 ## Quick Start & Graphify Setup (No MCP)
 
 Opening this repository in Claude Code, GitHub Copilot or Codex loads [AGENTS.md](AGENTS.md), the
@@ -346,6 +466,7 @@ once in `.agents/skills/<name>/SKILL.md` and shared by every supported assistant
 | `debug-test`                 | Triages a failing or flaky test and fixes the cause                                   |
 | `log-test-error`             | Diagnoses a test failure and records it in `docs/troubleshooting.md`                  |
 | `safe-rename`                | Changes a shared value after finding every place that uses it                         |
+| `discover-test-scenarios`    | Drafts a test plan from a feature, ticket or functional documents                     |
 | `review-scenarios`           | Reviews test-plan documents for completeness and automation readiness                 |
 | `autonomous-task`            | Runs a feature, test or bugfix end to end through the harness below                   |
 | `boundary-and-risk-analysis` | Picks the test technique and depth for a function, by risk                            |
@@ -402,7 +523,10 @@ separate recommendation in `docs/automation-decisions/`, also approved by a pers
 
 ```mermaid
 flowchart LR
-  A[Story or test basis] --> K[acceptance-criteria<br/>criteria AC-n]
+  Z[PDF, Word, Excel] -- markitdown --> A[Story or test basis]
+  A --> Q[discover-test-scenarios<br/>entry flows and plan]
+  Q --> F
+  A --> K[acceptance-criteria<br/>criteria AC-n]
   K --> B[boundary-and-risk-analysis<br/>technique and depth]
   B --> C[state-transitions<br/>states and transitions]
   B --> D[accessibility-checks<br/>barrier checks]
@@ -425,6 +549,8 @@ flowchart LR
 
 | Skill / command              | Input                     | Output                                                                     |
 | ---------------------------- | ------------------------- | -------------------------------------------------------------------------- |
+| `markitdown <file>`          | PDF, Word, Excel file     | Markdown in `FUNCTIONAL_DOCS_DIR`                                          |
+| `discover-test-scenarios`    | Feature, ticket, docs     | `docs/test-plans/<feature>.md` with reusable entry flow, already reviewed  |
 | `acceptance-criteria`        | Story or requirement      | Testable criteria `AC-n`, their tests, and the acceptance verdict          |
 | `boundary-and-risk-analysis` | Requirement, rule, field  | Risk, technique, boundary cases (on / just inside / just outside), oracles |
 | `state-transitions`          | Lifecycle or workflow     | State model, allowed and forbidden transitions, guard boundaries           |
