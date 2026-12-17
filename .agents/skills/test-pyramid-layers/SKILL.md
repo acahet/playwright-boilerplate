@@ -1,11 +1,11 @@
 ---
 name: test-pyramid-layers
-description: Place tests on the pyramid and in the pipeline, following the ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO) test-layering strategy. Use when the user runs /test-pyramid-layers or $test-pyramid-layers, or asks where a test should run, which layer a test belongs on, or how quality fits CI, delivery, or release.
+description: Place tests on the pyramid and in the pipeline, following the ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO) test-layering strategy. Use when the user runs /test-pyramid-layers or $test-pyramid-layers, or asks where a test should run, which layer a test belongs on, or how quality fits CI, delivery, or release. Whether automation pays off is automation-roi.
 ---
 
 # Pyramid and pipeline
 
-Source practice: **ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO)** v1.0 (2026-04-17) test-layering strategy. Choose what to test with `boundary-and-risk-analysis` first.
+Source practice: **ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO)** v1.0 (2026-04-17) test-layering strategy. Choose what to test with `boundary-and-risk-analysis` first. Decide whether automating a set pays off with `automation-roi`.
 
 ## Layers in this repository
 

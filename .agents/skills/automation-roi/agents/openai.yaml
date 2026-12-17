@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Automation ROI'
+  short_description: 'ISTQB CT-TAS: Decide what to automate, show the return, and pick metrics that drive decisions'
+  default_prompt: 'Use $automation-roi to decide whether to automate these tests.'

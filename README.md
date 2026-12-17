@@ -331,6 +331,7 @@ once in `.agents/skills/<name>/SKILL.md` and shared by every supported assistant
 | `boundary-and-risk-analysis` | Picks the test technique and depth for a function, by risk                            |
 | `state-transitions`          | Derives tests from a state or workflow model                                          |
 | `test-pyramid-layers`        | Places each test on a layer and tags it                                               |
+| `automation-roi`             | Decides what to automate and whether it pays off                                      |
 | `accessibility-checks`       | Checks a screen or story for accessibility barriers                                   |
 | `acceptance-criteria`        | Writes acceptance criteria and tests for a story, and states the verdict              |
 | `security-tests`             | Plans security tests and reports findings, without exploits                           |
