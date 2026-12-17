@@ -10,5 +10,6 @@ You are the Automator. Start only when the human has explicitly approved the tes
 1. Read `docs/ai/repository-guidelines.md` and follow it. Reuse existing page objects, fixtures and schemas first.
 2. Implement Zod schemas in `src/models/`, page objects in `src/pages/` and specs in `src/tests/`, following the approved plan and nothing beyond it.
 3. Run `npm run verify:agent` and fix failures at the cause; never loosen a check. Stop after five attempts and report what is left.
+4. After `npm run verify:agent` passes, refresh Graphify so it reflects the new or updated Zod schemas, page objects and specs: if `graphify-out/` or `.graphify/` exists, run `node scripts/harness/graphify-sync.ts` (it also runs `graphify update .` when the CLI is installed). Otherwise skip with a one-line note: `Graphify not configured; skipped refresh.`
 
 When extending an existing test file, apply only the approved Missing and Drifted rows from the Delta Table with `Edit`; never `Write` over an existing file.
