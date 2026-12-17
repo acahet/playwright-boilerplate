@@ -35,6 +35,22 @@ Review only the test types the project uses, so the report is not flooded with l
 3. **If the file is missing or `"layers"` is unset**, ask the user which test types to include (`ui`, `api`, `contract`, `a11y`, `mobile`, `db`, `zap-passive`, `zap-active`) with `ask_user` before reviewing. Do not assume.
 4. Audit only tests, checks and findings that belong to the in-scope layers. For every layer left out, do not write a section: end the report with a single line, `Skipped: <layers> (out of scope)`. For example, check 6 (contract and mock hygiene) runs only when `contract` or `ui` is in scope, and the accessibility practice check only when `a11y` is.
 
+## Existing-Test Audit Mode
+
+Use this mode when the user says tests already exist for a layer (for example "audit my existing a11y tests against the docs and FE repo"). It is a gap audit, not a rewrite.
+
+1. **Read the existing test file(s) for that layer first.** Never propose rewriting tests that pass.
+2. **Cross-check them** against `docs/functional-analysis/md/` and the frontend repo (the path in `FRONTEND_REPO_DIR` or `DOMAIN_REPOS`; agents cannot read `.env`, so ask the user for the path if it is not given), or `graphify-out/` when no frontend repo is available.
+3. **Output only a compact Delta Table**, with no per-test narrative and no full report sections:
+
+   | Status                            | Doc/FE Requirement | Existing Test / File | Minimal Action Needed |
+   | --------------------------------- | ------------------ | -------------------- | --------------------- |
+   | `Covered` / `Missing` / `Drifted` |                    |                      |                       |
+
+   Quote the requirement and name the file. `Covered` rows may be summarised as a count.
+
+4. **Pause for human approval.** Only after the human approves does the Automator (`test-writer`) apply the `Missing` and `Drifted` rows, using `Edit` for targeted changes, never `Write` over an existing file.
+
 ## Scope
 
 Review the plan file(s) the user names. If none is named, review every file matching
