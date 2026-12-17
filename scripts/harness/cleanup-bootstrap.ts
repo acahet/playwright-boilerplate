@@ -27,8 +27,8 @@
 //   --no-graphify       Removes the graphify-out/ knowledge graph.
 //   --dry-run           Print what would change without touching anything.
 //
-// Always removes the one-time setup skills (bootstrap-repo, setup-a11y, setup-zap-passive). Run
-// them first when you want what they install. Idempotent; flags you omit change nothing.
+// Always removes the one-time setup skills (bootstrap-repo, setup-a11y, setup-zap-passive) and the
+// bootstrap's own unit tests. Run the skills first when you want what they install. Idempotent; flags you omit change nothing.
 //
 // Records the active `layers`, `boilerplateRepo` and `boilerplateVersion` in config/project-profile.json
 // and never prunes scripts/harness/add-layer.mjs or the add-layer skill: `npm run layer:add` restores
@@ -52,8 +52,16 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 export const SETUP_SKILLS = ['bootstrap-repo', 'setup-a11y', 'setup-zap-passive'];
 
-// Survive every cleanup so a lean project can grow new layers later.
-export const PROTECTED_PATHS = ['scripts/harness/add-layer.mjs', '.agents/skills/add-layer'];
+// Tests of the bootstrap itself: they need the full boilerplate, so they fail once a project is pruned.
+export const BOOTSTRAP_TESTS = ['unit-tests/harness/cleanup-bootstrap.test.ts'];
+
+// Survive every cleanup so a lean project can grow new layers and take newer releases later.
+export const PROTECTED_PATHS = [
+  'scripts/harness/add-layer.mjs',
+  '.agents/skills/add-layer',
+  'scripts/harness/update-boilerplate.ts',
+  '.agents/skills/update-boilerplate',
+];
 
 export const BOILERPLATE_REPO = 'https://github.com/acahet/playwright-boilerplate.git';
 
@@ -377,8 +385,9 @@ export function runCleanup({
   const removeA11y = !options.a11y;
   const prune: Partial<LayerPrune> = options.prune ?? {};
 
-  // 1. One-time setup skills.
+  // 1. One-time setup skills, and the tests of the bootstrap itself.
   SETUP_SKILLS.forEach((name) => remove(`.agents/skills/${name}`));
+  BOOTSTRAP_TESTS.forEach(remove);
 
   // 2. AI assistants. Claude's hook unit tests import .claude/scripts, so they go with it.
   if (options.agents) {
