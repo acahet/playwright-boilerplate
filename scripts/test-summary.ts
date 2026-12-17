@@ -3,7 +3,7 @@ export interface SummaryRow {
   status: string;
   duration: number;
 }
-function cell(name: string) {
+export function cell(name: string) {
   return name
     .replace(/\s+/g, ' ')
     .replace(/[&<>|\\`*_~[\]]/g, (char) => `&#${char.charCodeAt(0)};`);

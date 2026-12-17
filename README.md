@@ -122,6 +122,7 @@ example specs (session reuse, sign-out and form validation) in all three browser
 | `npm run test:list`                              | List tests without running them                                                                             |
 | `npm run test:unit`                              | Run the `node:test` unit tests                                                                              |
 | `npm run report`                                 | Open the last HTML report                                                                                   |
+| `npm run runs:baseline` / `runs:compare`         | Keep the last run as the baseline, or compare the last run with it ([details](#compare-two-runs))           |
 | `npm run guidelines:check`                       | Check the mechanical repository guidelines                                                                  |
 | `npm run verify:agent`                           | Fail-fast gates: guidelines, types, lint, format, unit, changed specs                                       |
 | `npm run ai:skills:sync` / `ai:skills:check`     | Generate, or verify, the AI skill entries for the enabled assistants                                        |
@@ -130,6 +131,23 @@ example specs (session reuse, sign-out and form validation) in all three browser
 | `npm run type:check`                             | Type-check with `tsc`                                                                                       |
 | `npm run lint` / `lint:fix`                      | Lint with ESLint, optionally applying fixes                                                                 |
 | `npm run format` / `format:check`                | Format, or check formatting, with Prettier                                                                  |
+
+### Compare two runs
+
+Every local run also writes Playwright's JSON report to `test-runs/last-run.json` (ignored by git).
+Keep a run you trust, for example the last green run on `main`, with `npm run runs:baseline`.
+After a change, `npm run runs:compare` lists what changed, per test and browser project:
+regressions and new failures first, then tests still failing, newly flaky, newly skipped or
+missing, slower (at least 2x and 1 s slower), fixed and added. It exits with code 1 when a test
+that passed now fails or a new test fails.
+
+```bash
+npm run runs:compare -- old.json new.json --slow-factor=1.5 --slow-min-ms=500 --no-fail
+```
+
+A missing test is lost coverage: confirm it was removed on purpose. When the two runs cover
+different browser projects, the report says so first. CI passes its own `--reporter` list, so add
+`json` there to compare CI runs.
 
 ## Test tags
 
