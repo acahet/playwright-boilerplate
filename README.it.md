@@ -41,7 +41,7 @@ Dopo il merge, esegui di nuovo **Release** su `main` per creare il tag e pubblic
 
 ## Requisiti
 
-- Node.js 22 o superiore
+- Node.js 22.x dalla versione 22.18 oppure Node.js 24 o superiore (TypeScript nativo, senza compilazione)
 - npm
 
 ## Avvio rapido

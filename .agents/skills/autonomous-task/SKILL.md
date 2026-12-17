@@ -84,7 +84,7 @@ Count attempts from 1. Each attempt runs both stages, in this order:
    ```bash
    PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/report.json \
      npx playwright test <affected spec paths> --grep-invert @destructive --reporter=json
-   node scripts/harness/failure-extractor.mjs test-results/report.json
+   node scripts/harness/failure-extractor.ts test-results/report.json
    ```
 
    Use the extractor output (title and tag, category, `file:line`, expected vs received or locator
@@ -118,7 +118,7 @@ is open.
 ## Phase 5 — Graphify write-back
 
 ```bash
-node scripts/harness/graphify-sync.mjs            # JSON manifest; --markdown for a readable one
+node scripts/harness/graphify-sync.ts            # JSON manifest; --markdown for a readable one
 ```
 
 From `git diff --name-only HEAD` plus untracked files in `src/`, `lib/` and `docs/`, it lists the new

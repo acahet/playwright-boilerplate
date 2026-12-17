@@ -1,17 +1,17 @@
 ---
 name: test-pyramid-layers
-description: Place tests on the pyramid and in the pipeline, following the ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO) test-layering strategy. Use when the user runs /test-pyramid-layers or $test-pyramid-layers, or asks where a test should run, what to automate, or how quality fits CI, delivery, or release.
+description: Place tests on the pyramid and in the pipeline, following the ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO) test-layering strategy. Use when the user runs /test-pyramid-layers or $test-pyramid-layers, or asks where a test should run, which layer a test belongs on, or how quality fits CI, delivery, or release. Whether automation pays off is automation-roi.
 ---
 
 # Pyramid and pipeline
 
-Source practice: **ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO)** v1.0 (2026-04-17) test-layering strategy. Choose what to test with `boundary-and-risk-analysis` first.
+Source practice: **ISTQB Certified Tester – Quality Engineering / DevOps (CT-QDO)** v1.0 (2026-04-17) test-layering strategy. Choose what to test with `boundary-and-risk-analysis` first. Decide whether automating a set pays off with `automation-roi`.
 
 ## Layers in this repository
 
 | Layer below                | Where it lives here                                                                                                                                 | How it runs                                                                                                                                                                                |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unit                       | `unit-tests/<area>/*.test.mjs` (pure logic only: parsers, classifiers, report builders, guideline rules)                                            | `node:test` + `node:assert/strict`, `npm run test:unit` locally and in CI                                                                                                                  |
+| Unit                       | `unit-tests/<area>/*.test.ts` (pure logic only: parsers, classifiers, report builders, guideline rules)                                             | `node:test` + `node:assert/strict`, `npm run test:unit` locally and in CI                                                                                                                  |
 | API or integration         | Contract checks against `src/models/<domain>/` Zod schemas, endpoints in `lib/api/endpoints/<domain>.ts`, constants from `lib/api/api-constants.ts` | Playwright request tests in CI; never loosen a schema to pass                                                                                                                              |
 | Screen check or end-to-end | `src/tests/ui/<domain>/*.spec.ts` through the page objects in `src/pages/`                                                                          | One suite tag per test: `@smoke` (fast, on the pull request) or `@regression`; add `@destructive` when it changes shared data. `npm run test:smoke`, `test:regression`, `test:destructive` |
 | Exploratory                | A charter, not a spec                                                                                                                               | Findings become a new condition, placed on a layer above                                                                                                                                   |
@@ -40,6 +40,12 @@ All consumer contract verification uses Playwright `APIRequestContext` (`@api` /
 1. Flag raw `page.route()` mocks that use unvalidated JSON literals instead of `fulfillWithContract` / Zod schemas.
 2. Flag API specs that only assert `expect(res.ok()).toBeTruthy()` or `status()` without parsing the JSON body through a consumer Zod schema.
 3. Flag slow, multi-step UI E2E tests that only verify API field mapping or integration. Recommend a fast Playwright `request` schema check plus a schema-validated UI route mock.
+
+## Pull request subset and flaky tests
+
+On the pull request, run the regression subset the change can affect. Run the full suite before release. Here, `ci.yml` runs every non-`@destructive` test (`npm run test:ci`) on each pull request; when that becomes too slow for feedback, keep `@smoke` plus the specs of the changed domain on the pull request and move the rest of `@regression` to the pre-release run. Do not drop a layer to save time.
+
+A test that passes and fails on the same commit is flaky. CI retries twice, so a pass on retry is a flaky result, not a pass. Quarantine the test with `test.fixme()` and an annotation `{ type: 'quarantine', description: '<owner>, until <YYYY-MM-DD>' }`, track how often it happens, and do not count its pass. Find and fix the cause with `debug-test`; a quarantine past its date is a defect in the suite.
 
 Manual tests do not repeat the automated ones. An API check of behavior the service exposes is not a repeat of a unit test. Fast checks run on the pull request. Slow or environment-heavy checks run on the build that can host them.
 

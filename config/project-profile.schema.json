@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Project profile",
-  "description": "Choices recorded by scripts/harness/cleanup-bootstrap.mjs and extended by scripts/harness/add-layer.mjs.",
+  "description": "Choices recorded by scripts/harness/cleanup-bootstrap.ts and extended by scripts/harness/add-layer.mjs.",
   "type": "object",
   "properties": {
     "aiAgents": {

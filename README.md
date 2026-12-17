@@ -37,7 +37,7 @@ npm run verify:agent
 
 `graphify extract .` writes the knowledge graph to `graphify-out/` (`GRAPH_REPORT.md`,
 `graph.json`). Agents query it with `graphify query`, `graphify path` and `graphify explain`, and
-`graphify update .` refreshes it (`graphify-sync.mjs` runs it for you when the CLI is installed).
+`graphify update .` refreshes it (`graphify-sync.ts` runs it for you when the CLI is installed).
 
 Starter prompts (paste into your assistant):
 
@@ -55,7 +55,7 @@ Starter prompts (paste into your assistant):
 3. **Diagnose** (`debug-test`):
 
    > Use `debug-test` on `<spec path>`. Run it with `--reporter=json`, summarise it with
-   > `node scripts/harness/failure-extractor.mjs`, and fix the cause without loosening any assertion.
+   > `node scripts/harness/failure-extractor.ts`, and fix the cause without loosening any assertion.
 
 How the guardrails work (Claude Code hooks in `.claude/settings.json`; the same rules also run in
 `npm run guidelines:check`, the pre-commit hook and CI for every assistant):
@@ -89,7 +89,7 @@ How the guardrails work (Claude Code hooks in `.claude/settings.json`; the same 
 
 ## Requirements
 
-- Node.js 22 or newer
+- Node.js 22.18+ on the 22.x line, or Node.js 24+ (native TypeScript, no build step)
 - npm
 
 ## Quick start
@@ -122,6 +122,7 @@ example specs (session reuse, sign-out and form validation) in all three browser
 | `npm run test:list`                              | List tests without running them                                                                             |
 | `npm run test:unit`                              | Run the `node:test` unit tests                                                                              |
 | `npm run report`                                 | Open the last HTML report                                                                                   |
+| `npm run runs:baseline` / `runs:compare`         | Keep the last run as the baseline, or compare the last run with it ([details](#compare-two-runs))           |
 | `npm run guidelines:check`                       | Check the mechanical repository guidelines                                                                  |
 | `npm run verify:agent`                           | Fail-fast gates: guidelines, types, lint, format, unit, changed specs                                       |
 | `npm run ai:skills:sync` / `ai:skills:check`     | Generate, or verify, the AI skill entries for the enabled assistants                                        |
@@ -130,6 +131,23 @@ example specs (session reuse, sign-out and form validation) in all three browser
 | `npm run type:check`                             | Type-check with `tsc`                                                                                       |
 | `npm run lint` / `lint:fix`                      | Lint with ESLint, optionally applying fixes                                                                 |
 | `npm run format` / `format:check`                | Format, or check formatting, with Prettier                                                                  |
+
+### Compare two runs
+
+Every local run also writes Playwright's JSON report to `test-runs/last-run.json` (ignored by git).
+Keep a run you trust, for example the last green run on `main`, with `npm run runs:baseline`.
+After a change, `npm run runs:compare` lists what changed, per test and browser project:
+regressions and new failures first, then tests still failing, newly flaky, newly skipped or
+missing, slower (at least 2x and 1 s slower), fixed and added. It exits with code 1 when a test
+that passed now fails or a new test fails.
+
+```bash
+npm run runs:compare -- old.json new.json --slow-factor=1.5 --slow-min-ms=500 --no-fail
+```
+
+A missing test is lost coverage: confirm it was removed on purpose. When the two runs cover
+different browser projects, the report says so first. CI passes its own `--reporter` list, so add
+`json` there to compare CI runs.
 
 ## Test tags
 
@@ -331,7 +349,10 @@ once in `.agents/skills/<name>/SKILL.md` and shared by every supported assistant
 | `boundary-and-risk-analysis` | Picks the test technique and depth for a function, by risk                            |
 | `state-transitions`          | Derives tests from a state or workflow model                                          |
 | `test-pyramid-layers`        | Places each test on a layer and tags it                                               |
+| `automation-roi`             | Decides what to automate and whether it pays off                                      |
 | `accessibility-checks`       | Checks a screen or story for accessibility barriers                                   |
+| `acceptance-criteria`        | Writes acceptance criteria and tests for a story, and states the verdict              |
+| `security-tests`             | Plans security tests and reports findings, without exploits                           |
 | `bootstrap-repo`             | One-time: configures the boilerplate for a project, then removes what it does not use |
 | `setup-a11y`                 | Opt-in: wires axe-core with a pinned, shared WCAG rule set                            |
 | `setup-zap-passive`          | Opt-in: pins OWASP ZAP and adds a passive-alert gate                                  |
@@ -354,15 +375,15 @@ write-back.
 | Piece                                      | What it does                                                                                                                                                                                                                                      |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run verify:agent`                     | Fail-fast gates: guidelines, types, lint, format, unit tests, then only the changed specs                                                                                                                                                         |
-| `scripts/harness/failure-extractor.mjs`    | Turns a Playwright JSON report into one short summary per failed test (title, category, `file:line`, expected vs received). Feed it to the next fix attempt, not the raw report                                                                   |
-| `scripts/harness/graphify-sync.mjs`        | Lists the page objects, schemas, endpoints, data and troubleshooting notes a task changed, merges them into `.graphify/manifest.json` (skipped when `.graphify/` is missing), and runs `graphify update .` when `graphify-out/` and the CLI exist |
+| `scripts/harness/failure-extractor.ts`     | Turns a Playwright JSON report into one short summary per failed test (title, category, `file:line`, expected vs received). Feed it to the next fix attempt, not the raw report                                                                   |
+| `scripts/harness/graphify-sync.ts`         | Lists the page objects, schemas, endpoints, data and troubleshooting notes a task changed, merges them into `.graphify/manifest.json` (skipped when `.graphify/` is missing), and runs `graphify update .` when `graphify-out/` and the CLI exist |
 | PreToolUse guard (`.claude/settings.json`) | Claude Code blocks web search, web fetch and Playwright MCP navigation until the session has read or searched `.graphify/` (`.claude/scripts/enforce-graphify-first.mjs`)                                                                         |
 
 ```sh
 PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/report.json \
   npx playwright test <spec> --grep-invert @destructive --reporter=json
-node scripts/harness/failure-extractor.mjs test-results/report.json
-node scripts/harness/graphify-sync.mjs --markdown
+node scripts/harness/failure-extractor.ts test-results/report.json
+node scripts/harness/graphify-sync.ts --markdown
 ```
 
 The self-heal loop allows at most 5 attempts; after that the agent stops and reports instead of

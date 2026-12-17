@@ -7,6 +7,7 @@ description: Discover reusable Playwright entry flows and draft a reviewed test 
 
 Read `docs/ai/repository-guidelines.md`. Resolve workspace paths from the Playwright repository
 root. Extract the target screen, actors, actions and acceptance criteria from the prompt or ticket.
+When the ticket has no testable acceptance criteria, write them first with `acceptance-criteria`.
 Keep discovery optional and separate from implementation.
 
 ## Step A — Find local coverage and entry flows every time
