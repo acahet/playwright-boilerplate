@@ -20,7 +20,9 @@ before Phase 2: present a concise summary of the scenarios, their layer and tag,
 `Evidence still needed` / `unknown` item, and wait for explicit human approval. Proceed only when the
 human approves in this session or the plan header already has `Approved-By: human` (add the line when
 they approve). Skip the stop only when the user explicitly passed `--auto-approve` or said to skip
-approval; say in the final report that it was skipped.
+approval; say in the final report that it was skipped. When the work automates a set that a decision
+in `docs/automation-decisions/` covers, that file must also carry `Approved-By: human` and
+`Status: Approved`; otherwise stop and run `automation-roi`'s sign-off first.
 
 Graphify is the official MCP-free CLI (`uv tool install graphifyy`, `graphify extract .`). Its graph
 lives in `graphify-out/` (`GRAPH_REPORT.md`, `graph.json`); query it with `graphify query`,
