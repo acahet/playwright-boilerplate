@@ -1,0 +1,4 @@
+# Ingested client specs stay local; only the folder structure is tracked.
+*
+!.gitignore
+!.gitkeep
