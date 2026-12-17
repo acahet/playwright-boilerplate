@@ -169,6 +169,9 @@ describe('updateBoilerplate', () => {
     write(boilerplate, 'layer/a.txt', 'layer\n');
     write(boilerplate, 'package.json', pkg('1.0.0'));
     write(boilerplate, 'CHANGELOG.md', '# 1.0.0\n');
+    write(boilerplate, 'tests/bootstrap.test.mjs', 'a\nb\nc\nd\ne\nf\ng\nh\n');
+    write(boilerplate, 'tests/other.txt', 'other\n');
+    write(boilerplate, 'tools/old.txt', 'a\nb\nc\nd\ne\nf\ng\nh\n');
     git(boilerplate, 'add', '-A');
     git(boilerplate, 'commit', '--quiet', '-m', 'v1.0.0');
     git(boilerplate, 'tag', 'playwright-boilerplate-v1.0.0');
@@ -180,6 +183,9 @@ describe('updateBoilerplate', () => {
     write(project, 'shared.txt', 'line 1\nline 2\nline 3\nline 4\nline 5 (project)\n');
     write(project, 'package.json', pkg('1.0.0'));
     write(project, 'CHANGELOG.md', '# project\n');
+    // Removed tests/bootstrap.test.mjs; kept and edited tools/old.txt.
+    write(project, 'tests/other.txt', 'other\n');
+    write(project, 'tools/old.txt', 'a\nb\nc\nd\ne\nf\ng\nh (project)\n');
     write(
       project,
       'config/project-profile.json',
@@ -194,6 +200,10 @@ describe('updateBoilerplate', () => {
     write(boilerplate, 'tools/new.txt', 'new tool\n');
     write(boilerplate, 'package.json', pkg('1.1.0', ',\n    "runs:compare": "node x.ts"'));
     write(boilerplate, 'CHANGELOG.md', '# 1.1.0\n');
+    // Renames: one of a file the project removed, one of a file it kept.
+    git(boilerplate, 'mv', 'tests/bootstrap.test.mjs', 'tests/bootstrap.test.ts');
+    fs.rmSync(path.join(boilerplate, 'tools/old.txt'));
+    write(boilerplate, 'tools/renamed.txt', 'a (1.1.0)\nb\nc\nd\ne\nf\ng\nh\n');
     git(boilerplate, 'add', '-A');
     git(boilerplate, 'commit', '--quiet', '-m', 'v1.1.0');
     git(boilerplate, 'tag', 'playwright-boilerplate-v1.1.0');
@@ -204,8 +214,17 @@ describe('updateBoilerplate', () => {
   it('lists the plan in a dry run and changes nothing', () => {
     const result = updateBoilerplate(project, { dryRun: true }, silent);
     assert.equal(result.to, '1.1.0');
-    assert.deepEqual(result.applied.sort(), ['package.json', 'shared.txt', 'tools/new.txt']);
-    assert.deepEqual(result.skipped.sort(), ['layer/a.txt', 'layer/new.txt']);
+    assert.deepEqual(result.applied.sort(), [
+      'package.json',
+      'shared.txt',
+      'tools/new.txt',
+      'tools/renamed.txt',
+    ]);
+    assert.deepEqual(result.skipped.sort(), [
+      'layer/a.txt',
+      'layer/new.txt',
+      'tests/bootstrap.test.ts',
+    ]);
     assert.deepEqual(result.excluded, ['CHANGELOG.md']);
     assert.equal(git(project, 'status', '--porcelain'), '');
   });
@@ -218,6 +237,9 @@ describe('updateBoilerplate', () => {
       'line 1 (1.1.0)\nline 2\nline 3\nline 4\nline 5 (project)\n'
     );
     assert.equal(read(project, 'tools/new.txt'), 'new tool\n');
+    assert.ok(!fs.existsSync(path.join(project, 'tests/bootstrap.test.ts')));
+    assert.ok(!fs.existsSync(path.join(project, 'tools/old.txt')));
+    assert.equal(read(project, 'tools/renamed.txt'), 'a (1.1.0)\nb\nc\nd\ne\nf\ng\nh (project)\n');
     assert.ok(!fs.existsSync(path.join(project, 'layer')));
     assert.equal(read(project, 'CHANGELOG.md'), '# project\n');
     const pkgAfter = JSON.parse(read(project, 'package.json')) as {
