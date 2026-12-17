@@ -103,7 +103,10 @@ export function isNewer(to: string, from: string) {
 }
 
 export interface FilePatch {
+  /** Path in the target release. */
   path: string;
+  /** Path in the old release: differs from `path` only for a rename. */
+  source: string;
   text: string;
 }
 
@@ -114,8 +117,14 @@ export function splitPatch(diff: string): FilePatch[] {
     if (!chunk.startsWith('diff --git ')) continue;
     const header = chunk.slice(0, chunk.indexOf('\n'));
     const match = header.match(/^diff --git a\/(.+) b\/(.+)$/);
-    if (!match?.[2]) continue;
-    files.push({ path: match[2], text: chunk });
+    if (!match?.[1] || !match[2]) continue;
+    const renamedFrom = chunk.match(/^rename from (.+)$/m)?.[1];
+    const renamedTo = chunk.match(/^rename to (.+)$/m)?.[1];
+    files.push({
+      path: renamedTo ?? match[2],
+      source: renamedFrom ?? (renamedTo ? match[1] : match[2]),
+      text: chunk,
+    });
   }
   return files;
 }
@@ -168,7 +177,8 @@ export function planUpdate(
   const plan: Plan = { apply: [], skipped: [], excluded: [] };
   for (const patch of splitPatch(diff)) {
     if (isExcluded(patch.path)) plan.excluded.push(patch.path);
-    else if (removedByProject(patch.path, fromPaths, existsInProject))
+    // A rename is judged by its old path: a file the project removed stays removed under its new name.
+    else if (removedByProject(patch.source, fromPaths, existsInProject))
       plan.skipped.push(patch.path);
     else plan.apply.push(patch);
   }
@@ -284,7 +294,7 @@ export function updateBoilerplate(
   );
   const [fromRef = '', toRef = ''] = refs;
   const diff = gitOk(
-    ['diff', '--binary', '--no-renames', fromRef, toRef],
+    ['diff', '--binary', '--find-renames', fromRef, toRef],
     root,
     'Could not diff the releases'
   );
