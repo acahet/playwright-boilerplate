@@ -1,5 +1,5 @@
 ---
-description: "Check a screen (WCAG 2.1/2.2 AA and ISTQB Accessibility Testing), component, or story for barriers a person hits, and read or draft the project's ACCESSIBILITY.md. Use when the user runs /accessibility-checks or $accessibility-checks, or asks about accessibility, keyboard use, a screen reader, WCAG, a diagram, a chart, silent media, a television, or an accessibility statement."
+description: "Check a screen (WCAG 2.1/2.2 AA and ISTQB CT-DAT), component, or story for barriers a person hits, and read or draft the project's ACCESSIBILITY.md. Use when the user runs /accessibility-checks or $accessibility-checks, or asks about accessibility, keyboard use, a screen reader, WCAG, a diagram, a chart, silent media, a television, or an accessibility statement."
 agent: agent
 ---
 
