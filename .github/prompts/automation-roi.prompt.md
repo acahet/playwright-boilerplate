@@ -1,5 +1,5 @@
 ---
-description: 'Decide whether and how to invest in test automation — goal, readiness, which tests to automate, return on investment, rollout, and automation metrics — following ISTQB Certified Tester – Test Automation Strategy (CT-TAS). Use when the user runs /automation-roi or $automation-roi, or asks what to automate, whether automation pays off, how to roll it out, or how to measure an automation suite.'
+description: 'Recommend whether and how to invest in test automation — goal, readiness, which tests to automate, return on investment, rollout, and automation metrics — following ISTQB Certified Tester – Test Automation Strategy (CT-TAS). Use when the user runs /automation-roi or $automation-roi, or asks what to automate, whether automation pays off, how to roll it out, or how to measure an automation suite. Writes the recommendation to docs/automation-decisions/ and stops for human sign-off before anything is automated.'
 agent: agent
 ---
 

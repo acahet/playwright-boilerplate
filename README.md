@@ -351,13 +351,15 @@ once in `.agents/skills/<name>/SKILL.md` and shared by every supported assistant
 | `boundary-and-risk-analysis` | Picks the test technique and depth for a function, by risk                            |
 | `state-transitions`          | Derives tests from a state or workflow model                                          |
 | `test-pyramid-layers`        | Places each test on a layer and tags it                                               |
-| `automation-roi`             | Decides what to automate and whether it pays off                                      |
+| `automation-roi`             | Recommends what to automate and whether it pays off; waits for human sign-off         |
 | `accessibility-checks`       | Checks a screen or story for accessibility barriers                                   |
 | `acceptance-criteria`        | Writes acceptance criteria and tests for a story, and states the verdict              |
 | `security-tests`             | Plans security tests and reports findings, without exploits                           |
 | `bootstrap-repo`             | One-time: configures the boilerplate for a project, then removes what it does not use |
 | `setup-a11y`                 | Opt-in: wires axe-core with a pinned, shared WCAG rule set                            |
 | `setup-zap-passive`          | Opt-in: pins OWASP ZAP and adds a passive-alert gate                                  |
+| `add-layer`                  | Adds a testing layer the bootstrap pruned, without overwriting existing files         |
+| `update-boilerplate`         | Takes a newer boilerplate release in a bootstrapped project                           |
 
 After adding or editing a skill, run `npm run ai:skills:sync`. It generates the entry points for
 each assistant: `.claude/skills/` and `.claude/agents/` for Claude Code, `.github/prompts/` for
@@ -395,30 +397,44 @@ committed here, and the agent falls back to `grep` and `glob` when it is missing
 ### From test plan to implementation
 
 The QA practice skills shape a plan in `docs/test-plans/`; `review-scenarios` gates it; only a
-READY plan reaches `autonomous-task`.
+READY plan that a person approved reaches `autonomous-task`. Whether a set is worth automating is a
+separate recommendation in `docs/automation-decisions/`, also approved by a person.
 
 ```mermaid
 flowchart LR
-  A[Test basis] --> B[boundary-and-risk-analysis<br/>technique and depth]
+  A[Story or test basis] --> K[acceptance-criteria<br/>criteria AC-n]
+  K --> B[boundary-and-risk-analysis<br/>technique and depth]
   B --> C[state-transitions<br/>states and transitions]
   B --> D[accessibility-checks<br/>barrier checks]
+  B --> S[security-tests<br/>security conditions]
   C --> E[test-pyramid-layers<br/>layer and tag]
   D --> E
+  S --> E
+  E --> R[automation-roi<br/>what pays off]
+  R --> M[docs/automation-decisions/*.md]
+  M --> N{human sign-off}
   E --> F[docs/test-plans/*.md]
   F --> G{review-scenarios}
-  G -- READY --> H[autonomous-task]
   G -- NEEDS ATTENTION / BLOCKED --> F
+  G -- READY --> P{human sign-off}
+  P -- Approved-By: human --> H[autonomous-task]
+  N -- Approved-By: human --> H
   H --> I[verify:agent + pom-reviewer + graphify-sync]
+  I --> J[runs:compare<br/>against a baseline]
 ```
 
 | Skill / command              | Input                     | Output                                                                     |
 | ---------------------------- | ------------------------- | -------------------------------------------------------------------------- |
+| `acceptance-criteria`        | Story or requirement      | Testable criteria `AC-n`, their tests, and the acceptance verdict          |
 | `boundary-and-risk-analysis` | Requirement, rule, field  | Risk, technique, boundary cases (on / just inside / just outside), oracles |
 | `state-transitions`          | Lifecycle or workflow     | State model, allowed and forbidden transitions, guard boundaries           |
 | `accessibility-checks`       | Screen, control or story  | Barrier checks per surface                                                 |
+| `security-tests`             | Feature with assets       | Security conditions traced to a requirement or threat, refusals expected   |
 | `test-pyramid-layers`        | Conditions from the above | Layer (`unit-tests/`, `src/models/`, `src/tests/ui/`) and tag              |
+| `automation-roi`             | Candidate sets of tests   | `docs/automation-decisions/<topic>.md`, Proposed until a person approves   |
 | `review-scenarios`           | A plan file               | Report with READY / NEEDS ATTENTION / BLOCKED and `Evidence still needed`  |
 | `autonomous-task`            | A READY plan or a request | Implemented, verified and indexed change                                   |
+| `npm run runs:compare`       | Baseline and last run     | Regressions, new failures, flaky, missing and slower tests                 |
 
 Every practice skill quotes oracles verbatim from the test basis and marks missing inputs
 `unknown`. See [docs/test-plans/example-order-checkout.md](docs/test-plans/example-order-checkout.md)
