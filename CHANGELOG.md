@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.2.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.1.0...playwright-boilerplate-v1.2.0) (2026-12-17)
+
+
+### Features
+
+* **bootstrap:** add incremental layer expansion (layer:add) ([#31](https://github.com/acahet/playwright-boilerplate/issues/31)) ([97adede](https://github.com/acahet/playwright-boilerplate/commit/97adede42a9a874ef64b75d3a99f6b2be848f6c6))
+* **bootstrap:** replace --api-only with explicit --layers testing layers ([#30](https://github.com/acahet/playwright-boilerplate/issues/30)) ([97adede](https://github.com/acahet/playwright-boilerplate/commit/97adede42a9a874ef64b75d3a99f6b2be848f6c6))
+* **reporting:** compare two Playwright runs (runs:baseline, runs:compare) ([#38](https://github.com/acahet/playwright-boilerplate/issues/38)) ([97adede](https://github.com/acahet/playwright-boilerplate/commit/97adede42a9a874ef64b75d3a99f6b2be848f6c6))
+* **skills:** add acceptance-criteria (CT-AcT) and security-tests (Security Test Engineer) skills ([#34](https://github.com/acahet/playwright-boilerplate/issues/34)) ([97adede](https://github.com/acahet/playwright-boilerplate/commit/97adede42a9a874ef64b75d3a99f6b2be848f6c6))
+* **skills:** add automation-roi (CT-TAS) skill and link it from test-pyramid-layers ([#35](https://github.com/acahet/playwright-boilerplate/issues/35)) ([97adede](https://github.com/acahet/playwright-boilerplate/commit/97adede42a9a874ef64b75d3a99f6b2be848f6c6))
+* **skills:** sync accessibility-checks and test-pyramid-layers with upstream CT-DAT and CT-QDO updates ([#33](https://github.com/acahet/playwright-boilerplate/issues/33)) ([97adede](https://github.com/acahet/playwright-boilerplate/commit/97adede42a9a874ef64b75d3a99f6b2be848f6c6))
+* **tooling:** move scripts and unit tests to TypeScript run natively by Node ([#37](https://github.com/acahet/playwright-boilerplate/issues/37)) ([97adede](https://github.com/acahet/playwright-boilerplate/commit/97adede42a9a874ef64b75d3a99f6b2be848f6c6))
+
+
+### Maintenance
+
+* **deps-dev:** bump @types/node ([#28](https://github.com/acahet/playwright-boilerplate/issues/28)) ([97adede](https://github.com/acahet/playwright-boilerplate/commit/97adede42a9a874ef64b75d3a99f6b2be848f6c6))
+* **deps:** bump the github-actions group with 2 updates ([#27](https://github.com/acahet/playwright-boilerplate/issues/27)) ([97adede](https://github.com/acahet/playwright-boilerplate/commit/97adede42a9a874ef64b75d3a99f6b2be848f6c6))
+
 ## [1.1.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.0.0...playwright-boilerplate-v1.1.0) (2026-12-14)
 
 
