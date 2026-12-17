@@ -1,11 +1,13 @@
+import { parseObject, isObject } from '#scripts/json.ts';
+import { readProfile, type Agent } from '#scripts/ai-agents.ts';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkAiSkills } from '../../scripts/check-ai-skills.mjs';
-import { applySync, planSync } from '../../scripts/sync-ai-skills.mjs';
+import { checkAiSkills } from '#scripts/check-ai-skills.ts';
+import { applySync, planSync } from '#scripts/sync-ai-skills.ts';
 import {
   apiOnlyConfig,
   parseArgs,
@@ -19,7 +21,7 @@ import {
   stripZapProxy,
   standaloneClaudeMd,
   updatePackageJson,
-} from '../../scripts/harness/cleanup-bootstrap.mjs';
+} from '#scripts/harness/cleanup-bootstrap.ts';
 
 const CONFIG = `import { defineConfig, devices } from '@playwright/test';
 import { storageStatePath } from '@lib/auth';
@@ -207,7 +209,7 @@ describe('updatePackageJson', () => {
       'test:a11y',
       'zap:check',
     ]);
-    assert.match(out.scripts['test:pixel-7'], /--project=pixel-7/);
+    assert.match(out.scripts['test:pixel-7'] ?? '', /--project=pixel-7/);
   });
 
   it('leaves browser scripts alone when no browsers were chosen', () => {
@@ -222,13 +224,13 @@ describe('updatePackageJson', () => {
 });
 
 describe('runCleanup', () => {
-  let root;
-  const write = (rel, content = 'x') => {
+  let root: string;
+  const write = (rel: string, content = 'x') => {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.writeFileSync(path.join(root, rel), content);
   };
-  const exists = (rel) => fs.existsSync(path.join(root, rel));
-  const run = (args) => runCleanup({ root, options: parseArgs(args), log: () => {} });
+  const exists = (rel: string) => fs.existsSync(path.join(root, rel));
+  const run = (args: string[]) => runCleanup({ root, options: parseArgs(args), log: () => {} });
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'cleanup-'));
@@ -289,10 +291,7 @@ describe('runCleanup', () => {
     run(['--agents=copilot']);
     assert.ok(!exists('.claude') && !exists('CLAUDE.md') && !exists('unit-tests/hooks'));
     assert.ok(exists('.github/prompts') && exists('AGENTS.md'));
-    assert.equal(
-      JSON.parse(fs.readFileSync(path.join(root, 'config/project-profile.json'), 'utf8')).aiAgents,
-      'copilot'
-    );
+    assert.equal(readProfile(root).aiAgents, 'copilot');
   });
 
   it('keeps Claude only: removes AGENTS.md and Copilot files, CLAUDE.md stays standalone', () => {
@@ -321,7 +320,8 @@ describe('runCleanup', () => {
       fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8').trim(),
       'browser: [chromium, pixel-7]'
     );
-    const scripts = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts;
+    const scripts = parseObject(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts;
+    assert.ok(isObject(scripts));
     assert.deepEqual(Object.keys(scripts), ['test:chromium', 'test:pixel-7']);
   });
 
@@ -339,10 +339,7 @@ describe('runCleanup', () => {
     }
     assert.ok(exists('src/tests/api/health.spec.ts'));
     assert.match(fs.readFileSync(path.join(root, 'playwright.config.ts'), 'utf8'), /name: 'api'/);
-    assert.equal(
-      JSON.parse(fs.readFileSync(path.join(root, 'config/project-profile.json'), 'utf8')).apiOnly,
-      true
-    );
+    assert.equal(readProfile(root).apiOnly, true);
   });
 
   it('--layers=api,contract prunes UI, a11y, ZAP and records the layers', () => {
@@ -353,7 +350,7 @@ describe('runCleanup', () => {
       assert.ok(!exists(gone), gone);
     }
     assert.ok(exists('lib/api/contract-route.ts') && exists('src/tests/api/health.spec.ts'));
-    const profile = JSON.parse(
+    const profile = parseObject(
       fs.readFileSync(path.join(root, 'config/project-profile.json'), 'utf8')
     );
     assert.deepEqual(profile.layers, ['api', 'contract']);
@@ -411,10 +408,10 @@ describe('runCleanup pruning matrix on a copy of the repository', () => {
     'src',
     'unit-tests/hooks',
   ];
-  let root;
-  const exists = (rel) => fs.existsSync(path.join(root, rel));
-  const run = (args) => runCleanup({ root, options: parseArgs(args), log: () => {} });
-  const skillsOk = (agents) => {
+  let root: string;
+  const exists = (rel: string) => fs.existsSync(path.join(root, rel));
+  const run = (args: string[]) => runCleanup({ root, options: parseArgs(args), log: () => {} });
+  const skillsOk = (agents: Agent[]) => {
     const { outdated, stale } = planSync({ root, agents });
     applySync({ root, outdated, stale, log: () => {} });
     assert.deepEqual(checkAiSkills({ root, agents }), []);

@@ -16,7 +16,7 @@ import {
 import {
   parseArgs as parseCleanupArgs,
   runCleanup,
-} from '../../scripts/harness/cleanup-bootstrap.mjs';
+} from '../../scripts/harness/cleanup-bootstrap.ts';
 
 describe('parseArgs', () => {
   it('reads layers and the source in both spellings', () => {

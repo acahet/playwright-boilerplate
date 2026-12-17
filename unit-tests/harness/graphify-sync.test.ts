@@ -12,7 +12,7 @@ import {
   renderMarkdown,
   updateGraphifyOut,
   schemaNames,
-} from '../../scripts/harness/graphify-sync.mjs';
+} from '#scripts/harness/graphify-sync.ts';
 
 describe('classifyArtifact', () => {
   it('maps domain files to their kind', () => {
@@ -94,7 +94,7 @@ describe('extractors', () => {
 });
 
 describe('buildManifest', () => {
-  const files = {
+  const files: Record<string, string> = {
     'src/pages/login/LoginLocators.ts':
       'export class LoginLocators {\n  readonly submit: Locator;\n}',
     'src/pages/example/ExamplePage.ts': 'export class ExamplePage {}',
@@ -102,7 +102,7 @@ describe('buildManifest', () => {
     'docs/troubleshooting.md': '## Timeout\n',
     'package.json': '{}',
   };
-  const read = (file) => files[file] ?? null;
+  const read = (file: string) => files[file] ?? null;
 
   it('separates new from changed, drops unrelated files and sorts by kind', () => {
     const manifest = buildManifest(
@@ -128,15 +128,15 @@ describe('buildManifest', () => {
         ['Troubleshooting', 'changed'],
       ]
     );
-    assert.deepEqual(manifest.artifacts[0].endpointPaths, ['/api/users']);
-    assert.deepEqual(manifest.artifacts[1].locatorKeys, ['submit']);
+    assert.deepEqual(manifest.artifacts[0]?.endpointPaths, ['/api/users']);
+    assert.deepEqual(manifest.artifacts[1]?.locatorKeys, ['submit']);
   });
 
   it('counts a file listed as both changed and untracked once, as new', () => {
     const file = 'src/pages/example/ExamplePage.ts';
     const manifest = buildManifest({ changed: [file], untracked: [file] }, read);
     assert.equal(manifest.total, 1);
-    assert.equal(manifest.artifacts[0].status, 'new');
+    assert.equal(manifest.artifacts[0]?.status, 'new');
   });
 
   it('reports deleted artifacts as removed', () => {
@@ -164,7 +164,7 @@ describe('mergeIndex', () => {
         'src/pages/a/APage.ts': { kind: 'PageObject', exports: ['Stale'] },
       },
     };
-    const manifest = {
+    const manifest: ReturnType<typeof buildManifest> = {
       total: 1,
       counts: { PageObject: 1 },
       artifacts: [
@@ -223,6 +223,7 @@ describe('updateGraphifyOut', () => {
       run: () => ({ error: Object.assign(new Error('x'), { code: 'ENOENT' }) }),
     });
     assert.equal(missing.status, 'skipped');
+    assert.ok(missing.reason);
     assert.match(missing.reason, /uv tool install graphifyy/);
     assert.equal(
       updateGraphifyOut({ hasOutDir: true, run: () => ({ status: 2 }) }).status,

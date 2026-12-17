@@ -34,12 +34,12 @@ Source practice: **ISTQB Certified Tester – Test Automation Strategy (CT-TAS)*
 5. Roll out with owners, the coding rules in `docs/ai/repository-guidelines.md`, review of test code with `pom-reviewer`, and versioning alongside the product. Add quality gates only after the suite is stable.
 6. Keep only metrics that drive a decision.
 
-| Metric                                                          | Where to read it here                                                       | Decision it drives                                                 |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Flaky rate: the same commit, a different result                 | `flaky` rows in the CI job summary written by `scripts/browser-summary.mjs` | Quarantine with an owner (see `test-pyramid-layers`), or fix it    |
-| Failures per real defect                                        | Failed runs traced with `debug-test` and `log-test-error`                   | Many failures for one defect means the tests are coupled. Refactor |
-| Run time                                                        | The duration column of the same CI summary                                  | Split, parallelize, or move tests down a layer                     |
-| Maintenance effort per product change                           | Spec and page-object changes per product change in the pull request         | Fix the design of the page objects or fixtures                     |
-| Functional coverage by automation, and defects automation found | Scenario Matrix automation status in `docs/test-plans/`                     | Extend or stop automating that area                                |
+| Metric                                                          | Where to read it here                                                      | Decision it drives                                                 |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Flaky rate: the same commit, a different result                 | `flaky` rows in the CI job summary written by `scripts/browser-summary.ts` | Quarantine with an owner (see `test-pyramid-layers`), or fix it    |
+| Failures per real defect                                        | Failed runs traced with `debug-test` and `log-test-error`                  | Many failures for one defect means the tests are coupled. Refactor |
+| Run time                                                        | The duration column of the same CI summary                                 | Split, parallelize, or move tests down a layer                     |
+| Maintenance effort per product change                           | Spec and page-object changes per product change in the pull request        | Fix the design of the page objects or fixtures                     |
+| Functional coverage by automation, and defects automation found | Scenario Matrix automation status in `docs/test-plans/`                    | Extend or stop automating that area                                |
 
 The number of specs alone decides nothing. Do not report it as progress.

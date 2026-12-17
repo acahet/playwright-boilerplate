@@ -36,7 +36,7 @@ jobs:
         run: npm ci
       - if: matrix.check == 'test:unit'
         run: |
-          export NODE_OPTIONS="--test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/unit-summary.mjs --test-reporter-destination=$GITHUB_STEP_SUMMARY"
+          export NODE_OPTIONS="--test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/unit-summary.ts --test-reporter-destination=$GITHUB_STEP_SUMMARY"
           npm run test:unit
       - if: matrix.check != 'test:unit'
         id: check
@@ -87,7 +87,7 @@ jobs:
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
       # Installs only this job's engine; a no-op in the image, which already ships the browsers.
       - run: npx playwright install ${{ matrix.browser }}
-      - run: npm run test:ci -- --project=${{ matrix.browser }} --reporter=list,html,./scripts/browser-summary.mjs
+      - run: npm run test:ci -- --project=${{ matrix.browser }} --reporter=list,html,./scripts/browser-summary.ts
         env:
           PLAYWRIGHT_HTML_OPEN: never
           SUMMARY_BROWSER: ${{ matrix.browser }}

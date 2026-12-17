@@ -5,21 +5,21 @@
 // uses are never required, so nobody downloads them; with `--strict` they are reported as failures.
 // Plain Node. Run with `npm run browser:check`; it is part of `npm run verify:agent`.
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
+import { parseObject } from './json.ts';
 import { fileURLToPath } from 'node:url';
-import { readProfile } from './ai-agents.mjs';
+import { readProfile } from './ai-agents.ts';
 
-export const ENGINES = ['chromium', 'firefox', 'webkit'];
+export const ENGINES = ['chromium', 'firefox', 'webkit'] as const;
 
-export const installCommand = (engines) => `npx playwright install ${engines.join(' ')}`;
+export const installCommand = (engines: string[]) => `npx playwright install ${engines.join(' ')}`;
 
 /** Device names and engines the config refers to, in source order. */
-export function extractBrowserRefs(source) {
+export function extractBrowserRefs(source: string) {
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  const refs = [];
-  const collect = (pattern) =>
+  const refs: { index: number; value: string }[] = [];
+  const collect = (pattern: RegExp) =>
     refs.push(
-      ...[...code.matchAll(pattern)].map((match) => ({ index: match.index, value: match[1] }))
+      ...[...code.matchAll(pattern)].map((match) => ({ index: match.index, value: match[1] ?? '' }))
     );
   collect(/\bdevice:\s*['"]([^'"]+)['"]/g);
   collect(/\bdevices\[\s*['"]([^'"]+)['"]\s*\]/g);
@@ -28,46 +28,48 @@ export function extractBrowserRefs(source) {
 }
 
 // Used only for devices missing from the registry (e.g. a custom one).
-function guessEngine(device) {
+function guessEngine(device: string) {
   if (/iphone|ipad|safari|webkit/i.test(device)) return 'webkit';
   if (/firefox/i.test(device)) return 'firefox';
   return 'chromium';
 }
 
-/**
- * @param {string} source contents of playwright.config.ts
- * @param {{ devices?: Record<string, { defaultBrowserType?: string }>, apiOnly?: boolean }} [options]
- * @returns {string[]} required engines in canonical order
- */
-export function resolveRequiredEngines(source, { devices = {}, apiOnly = false } = {}) {
+export function resolveRequiredEngines(
+  source: string,
+  {
+    devices = {},
+    apiOnly = false,
+  }: { devices?: Record<string, { defaultBrowserType?: string }>; apiOnly?: boolean } = {}
+) {
   const refs = extractBrowserRefs(source);
   if (refs.length === 0) return apiOnly ? [] : ['chromium'];
   const engines = new Set(
     refs.map((ref) =>
-      ENGINES.includes(ref) ? ref : (devices[ref]?.defaultBrowserType ?? guessEngine(ref))
+      ENGINES.some((engine) => engine === ref)
+        ? ref
+        : (devices[ref]?.defaultBrowserType ?? guessEngine(ref))
     )
   );
   return ENGINES.filter((engine) => engines.has(engine));
 }
 
-/**
- * @param {{
- *   required: string[],
- *   executablePaths: Record<string, string>,
- *   version: string,
- *   strict?: boolean,
- *   exists?: (path: string) => boolean
- * }} input
- * @returns {string[]} one message per problem; empty when the needed binaries are present
- */
 export function checkBrowserInstall({
   required,
   executablePaths,
   version,
   strict = false,
   exists = fs.existsSync,
+}: {
+  required: string[];
+  executablePaths: Record<string, string>;
+  version: string;
+  strict?: boolean;
+  exists?: (path: string) => boolean;
 }) {
-  const installed = (engine) => Boolean(executablePaths[engine]) && exists(executablePaths[engine]);
+  const installed = (engine: string) => {
+    const file = executablePaths[engine];
+    return !!file && exists(file);
+  };
   const problems = [];
   const missing = required.filter((engine) => !installed(engine));
   if (missing.length > 0) {
@@ -91,10 +93,12 @@ export function checkBrowserInstall({
   return problems;
 }
 
-function main() {
-  const require = createRequire(import.meta.url);
-  const playwright = require('@playwright/test');
-  const { version } = require('@playwright/test/package.json');
+async function main() {
+  const playwright = await import('@playwright/test');
+  const { version } = parseObject(
+    fs.readFileSync(new URL(import.meta.resolve('@playwright/test/package.json')), 'utf8')
+  );
+  if (typeof version !== 'string') throw new Error('Missing Playwright version');
   const source = fs.readFileSync('playwright.config.ts', 'utf8');
   const required = resolveRequiredEngines(source, {
     devices: playwright.devices,
@@ -120,4 +124,4 @@ function main() {
   );
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

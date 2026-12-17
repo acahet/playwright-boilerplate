@@ -22,7 +22,7 @@ from the list. When adopting the template, extend these tables with the project'
 | --- | --- |
 | **Page objects** | Specs interact with the app only through `<Name>Page` → `Actions` / `Locators`; no raw `page.click()` / `page.locator()` in specs, and no locator built in a spec at all, not even chained off a page object locator (`examplePage.on.table.getByText(...)`): add a named locator to `<Name>Locators.ts` and use it only inside `expect(...)` or pass it to an action. Hook: `no-inline-locator-in-spec`. |
 | **Fixtures** | Specs and setup files import `test` / `expect` from `@fixtures/base`, never from `@playwright/test`; type-only imports are fine. Hook: `no-playwright-test-in-spec`. |
-| **Path aliases** | Imports outside the current folder use the `tsconfig.json` aliases (`@lib`, `@fixtures`, `@pages`, `@config`, `@shared`), including in `playwright.config.ts`; relative imports are only for same-folder siblings (`./x`). Lint: `no-restricted-imports`. |
+| **Path aliases** | Node tooling uses `#scripts/*` across folders. Playwright imports outside the current folder use the `tsconfig.json` aliases (`@lib`, `@fixtures`, `@pages`, `@config`, `@shared`), including in `playwright.config.ts`; relative imports are only for same-folder siblings (`./x`). Lint: `no-restricted-imports`. |
 | **Endpoints** | API paths live in `lib/api/endpoints/<domain>.ts` with a shared `BASE`. Hook: `no-hardcoded-api-path`. |
 | **Constants** | HTTP methods and statuses come from `lib/api/api-constants.ts`; URLs and credentials from validated environment configuration. |
 | **Schemas** | API responses are validated with Zod schemas under `src/models/<domain>/`, faithful to the contract and documented with endpoint and example. Hook: `schema-missing-jsdoc`. |
@@ -44,7 +44,7 @@ from the list. When adopting the template, extend these tables with the project'
 | **Direct navigation** | Navigate straight to the page under test instead of clicking through the UI to reach it. |
 | **Steps** | Group spec flows in `test.step()` so reports read as a sequence of user actions. |
 | **Why-comments** | Keep comments that explain a workaround, gotcha, or non-obvious decision. |
-| **Unit tests** | Cover pure helper and report logic (parsers, classifiers, report builders, the guideline rules) with a `*.test.mjs` in `unit-tests/<area>/`, using `node:test` + `node:assert/strict`. A script that runs `main()` on import keeps its testable logic in a separate module. `npm run test:unit` runs them locally and in CI. |
+| **Unit tests** | Cover pure helper and report logic (parsers, classifiers, report builders, the guideline rules) with a `*.test.ts` (or `*.test.mjs` for JavaScript guards) in `unit-tests/<area>/`, using `node:test` + `node:assert/strict`. A script that runs `main()` on import keeps its testable logic in a separate module. `npm run test:unit` runs them locally and in CI. |
 
 ### WON'T
 
@@ -59,6 +59,15 @@ from the list. When adopting the template, extend these tables with the project'
 | **No secrets or client data** | Never commit credentials, auth artifacts, project URLs, or customer data. |
 | **No self-edited guards** | An agent never edits the files that enforce these rules: `.claude/scripts/**`, `.claude/settings.json`, `scripts/guideline-rules.mjs`, `scripts/check-guidelines.mjs` and `.husky/**`. The Claude Code hook blocks such writes; a human makes the change, or relaunches the agent with `ALLOW_GUARD_EDITS=1` set outside it. |
 | **No loosened contracts** | Never loosen a schema or expected status to make a test green; record the discrepancy and link its issue. |
+
+## Node tooling
+
+Prefer TypeScript for substantial scripts and their unit tests. Keep small launchers, JavaScript
+guards and tool configuration in JavaScript where conversion adds no useful type checks.
+Node runs the tooling directly. Use erasable syntax, type-only imports and explicit extensions.
+Use the package import `#scripts/*` across folders because Node does not resolve tsconfig aliases.
+Keep checks that run before `npm ci` free of runtime dependencies. Run `npm run type:check` to check
+both Playwright and the Node tooling.
 
 ## File naming
 
