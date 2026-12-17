@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.2.0...playwright-boilerplate-v1.3.0) (2026-12-17)
+
+
+### Features
+
+* **harness:** update a bootstrapped project to a newer boilerplate release (boilerplate:update) ([#41](https://github.com/acahet/playwright-boilerplate/issues/41)) ([48dd7fe](https://github.com/acahet/playwright-boilerplate/commit/48dd7feac91b679c25c21dfe3ef040d999bb9fab))
+
+
+### Bug Fixes
+
+* **bootstrap:** drop the bootstrap's own unit tests from bootstrapped projects ([#41](https://github.com/acahet/playwright-boilerplate/issues/41)) ([48dd7fe](https://github.com/acahet/playwright-boilerplate/commit/48dd7feac91b679c25c21dfe3ef040d999bb9fab))
+
 ## [1.2.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.1.0...playwright-boilerplate-v1.2.0) (2026-12-17)
 
 
