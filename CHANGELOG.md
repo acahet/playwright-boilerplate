@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.3.0...playwright-boilerplate-v1.4.0) (2026-12-17)
+
+
+### Features
+
+* **skills:** automation-roi records a recommendation and waits for human sign-off; README flow shows the new skills ([#45](https://github.com/acahet/playwright-boilerplate/issues/45)) ([f3dd486](https://github.com/acahet/playwright-boilerplate/commit/f3dd486b839284ad5fbcb16f5bbc57de35aeb7a1))
+
+
+### Bug Fixes
+
+* **harness:** keep files the project removed out when the boilerplate renames them ([#44](https://github.com/acahet/playwright-boilerplate/issues/44)) ([f3dd486](https://github.com/acahet/playwright-boilerplate/commit/f3dd486b839284ad5fbcb16f5bbc57de35aeb7a1))
+
 ## [1.3.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.2.0...playwright-boilerplate-v1.3.0) (2026-12-17)
 
 
