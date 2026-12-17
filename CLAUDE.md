@@ -32,4 +32,5 @@ flowchart LR
     Gate -- "Changes needed" --> Discover
     Gate -- "Approved" --> Write["Automator (test-writer)<br/>Model: sonnet / haiku<br/>Writes Zod, POMs & specs"]
     Write --> Verify["npm run verify:agent"]
+    Verify --> Graphify["Refresh graphify-out/"]
 ```
