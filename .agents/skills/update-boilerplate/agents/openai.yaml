@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Update from the boilerplate'
+  short_description: 'Bring a bootstrapped repository up to a newer boilerplate release, keeping pruned layers out'
+  default_prompt: 'Use $update-boilerplate to update this repository to the latest boilerplate release.'

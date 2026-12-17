@@ -247,6 +247,53 @@ git add -A && git commit -m "chore: add a11y and contract layers"
 
 ---
 
+## Playbook D — Passare a una release più recente del boilerplate
+
+Per un progetto creato da questo boilerplate che vuole una release più recente. L'aggiornamento
+applica solo le modifiche del boilerplate tra la release registrata in
+`config/project-profile.json` (`boilerplateVersion`) e quella di destinazione, con un merge a tre
+vie: le tue modifiche restano, e le righe cambiate da entrambe le parti diventano marcatori di
+conflitto. I layer e gli assistenti che il progetto ha rimosso restano fuori, compresi i nuovi file al
+loro interno. `CHANGELOG.md`, il profilo e gli entry point generati delle skill non vengono mai
+modificati, e `package.json` mantiene la versione del progetto.
+
+### D1. Anteprima
+
+```sh
+git status --short && git checkout -b chore/boilerplate-update
+npm run boilerplate:update -- --dry-run
+```
+
+Risultato atteso: `Boilerplate <from> -> <to>`, poi una riga `apply` per ogni file e una riga
+`skip` per ogni file rimosso dal progetto. Aggiungi `--to <versione>` per una release diversa
+dalla più recente, e `--source <percorso-o-url>` per leggere un clone locale (predefinito:
+`BOILERPLATE_SOURCE`, poi `boilerplateRepo`).
+
+**Progetto creato prima che esistesse `boilerplate:update`?** Esegui il comando una volta dalla
+release di destinazione, poi elimina la copia (Node 22.18 o successivo):
+
+```sh
+git fetch https://github.com/acahet/playwright-boilerplate.git tag playwright-boilerplate-v<to> --no-tags
+git show playwright-boilerplate-v<to>:scripts/harness/update-boilerplate.ts > update-boilerplate.ts
+node update-boilerplate.ts --to <to> --dry-run
+```
+
+### D2. Applica, risolvi, verifica
+
+```sh
+npm run boilerplate:update
+git diff --name-only --diff-filter=U   # file con marcatori di conflitto, se presenti
+npm install && npm run ai:skills:sync && npm run format && npm run verify:agent
+git add -A && git commit -m "chore: update to boilerplate <to>"
+```
+
+Quando risolvi un conflitto, mantieni i valori specifici del progetto (URL, browser, i tuoi script) e
+accetta le modifiche del boilerplate agli strumenti condivisi. Leggi le note della release di
+destinazione per i passaggi che richiedono una decisione. Con un assistente, chiedi: _"Esegui la skill
+update-boilerplate per questo repository."_
+
+---
+
 ## Risoluzione dei problemi
 
 | Problema                                          | Soluzione                                                                                                                                                          |

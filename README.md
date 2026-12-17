@@ -108,29 +108,30 @@ example specs (session reuse, sign-out and form validation) in all three browser
 
 ## Scripts
 
-| Command                                          | What it does                                                                                                |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `npm test`                                       | Run all tests in all browsers, except `@destructive`                                                        |
-| `npm run test:ci`                                | Like `npm test` plus `--forbid-only` (what CI runs)                                                         |
-| `npm run test:changed` / `test:changed:main`     | Run only specs changed since `HEAD` / `main`                                                                |
-| `npm run test:debug`                             | Run with the Playwright inspector (`--debug`)                                                               |
-| `npm run test:smoke` / `test:regression`         | Run only the `@smoke` or `@regression` suite                                                                |
-| `npm run test:destructive`                       | Run only the `@destructive` tests                                                                           |
-| `npm run test:chromium` / `:firefox` / `:webkit` | Run tests in one browser                                                                                    |
-| `npm run test:headed`                            | Run tests with a visible browser                                                                            |
-| `npm run test:ui`                                | Open Playwright UI mode                                                                                     |
-| `npm run test:list`                              | List tests without running them                                                                             |
-| `npm run test:unit`                              | Run the `node:test` unit tests                                                                              |
-| `npm run report`                                 | Open the last HTML report                                                                                   |
-| `npm run runs:baseline` / `runs:compare`         | Keep the last run as the baseline, or compare the last run with it ([details](#compare-two-runs))           |
-| `npm run guidelines:check`                       | Check the mechanical repository guidelines                                                                  |
-| `npm run verify:agent`                           | Fail-fast gates: guidelines, types, lint, format, unit, changed specs                                       |
-| `npm run ai:skills:sync` / `ai:skills:check`     | Generate, or verify, the AI skill entries for the enabled assistants                                        |
-| `npm run setup:cleanup`                          | Prune unused assistants, browsers and capabilities ([details](#bootstrap-a-project-keep-only-what-you-use)) |
-| `npm run browser:check`                          | Check that the browsers `playwright.config.ts` uses are installed                                           |
-| `npm run type:check`                             | Type-check with `tsc`                                                                                       |
-| `npm run lint` / `lint:fix`                      | Lint with ESLint, optionally applying fixes                                                                 |
-| `npm run format` / `format:check`                | Format, or check formatting, with Prettier                                                                  |
+| Command                                          | What it does                                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm test`                                       | Run all tests in all browsers, except `@destructive`                                                                                       |
+| `npm run test:ci`                                | Like `npm test` plus `--forbid-only` (what CI runs)                                                                                        |
+| `npm run test:changed` / `test:changed:main`     | Run only specs changed since `HEAD` / `main`                                                                                               |
+| `npm run test:debug`                             | Run with the Playwright inspector (`--debug`)                                                                                              |
+| `npm run test:smoke` / `test:regression`         | Run only the `@smoke` or `@regression` suite                                                                                               |
+| `npm run test:destructive`                       | Run only the `@destructive` tests                                                                                                          |
+| `npm run test:chromium` / `:firefox` / `:webkit` | Run tests in one browser                                                                                                                   |
+| `npm run test:headed`                            | Run tests with a visible browser                                                                                                           |
+| `npm run test:ui`                                | Open Playwright UI mode                                                                                                                    |
+| `npm run test:list`                              | List tests without running them                                                                                                            |
+| `npm run test:unit`                              | Run the `node:test` unit tests                                                                                                             |
+| `npm run report`                                 | Open the last HTML report                                                                                                                  |
+| `npm run runs:baseline` / `runs:compare`         | Keep the last run as the baseline, or compare the last run with it ([details](#compare-two-runs))                                          |
+| `npm run guidelines:check`                       | Check the mechanical repository guidelines                                                                                                 |
+| `npm run verify:agent`                           | Fail-fast gates: guidelines, types, lint, format, unit, changed specs                                                                      |
+| `npm run ai:skills:sync` / `ai:skills:check`     | Generate, or verify, the AI skill entries for the enabled assistants                                                                       |
+| `npm run setup:cleanup`                          | Prune unused assistants, browsers and capabilities ([details](#bootstrap-a-project-keep-only-what-you-use))                                |
+| `npm run boilerplate:update`                     | In a bootstrapped project: take a newer boilerplate release ([guide](docs/setup/SETUP.en.md#playbook-d--take-a-newer-boilerplate-release)) |
+| `npm run browser:check`                          | Check that the browsers `playwright.config.ts` uses are installed                                                                          |
+| `npm run type:check`                             | Type-check with `tsc`                                                                                                                      |
+| `npm run lint` / `lint:fix`                      | Lint with ESLint, optionally applying fixes                                                                                                |
+| `npm run format` / `format:check`                | Format, or check formatting, with Prettier                                                                                                 |
 
 ### Compare two runs
 
@@ -310,7 +311,8 @@ Versions follow [Semantic Versioning](https://semver.org) and are driven by
   `boilerplateVersion` in [`config/project-profile.json`](config/project-profile.json).
 - Prettier leaves the generated root changelog unchanged. After merging the Release PR, run
   **Release** again on `main` to create the tag and GitHub release. Repositories bootstrapped from
-  this template can read `boilerplateVersion` to know which release they started from.
+  this template can read `boilerplateVersion` to know which release they started from, and run
+  `npm run boilerplate:update` to take a newer one ([Playbook D](docs/setup/SETUP.en.md#playbook-d--take-a-newer-boilerplate-release)).
 
 > **Optional `RELEASE_PLEASE_TOKEN` secret.** Pull requests opened with the default `GITHUB_TOKEN`
 > do not trigger other workflows, so CI checks would not run on the Release PR. Add a fine-grained
