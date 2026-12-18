@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   addLayers,
   currentLayers,
@@ -17,6 +18,11 @@ import {
   parseArgs as parseCleanupArgs,
   runCleanup,
 } from '../../scripts/harness/cleanup-bootstrap.ts';
+import {
+  AGENTS_DIR,
+  addSkillToAgent,
+  dropSkillFromAgent,
+} from '../../scripts/harness/agent-skills.ts';
 
 describe('parseArgs', () => {
   it('reads layers and the source in both spellings', () => {
@@ -245,5 +251,89 @@ describe('cleanup keeps the ability to add layers', () => {
     const p = profile();
     assert.equal(p.boilerplateVersion, '1.1.0');
     assert.deepEqual(p.layers, ['ui', 'api', 'contract']);
+  });
+});
+
+describe('addSkillToAgent', () => {
+  const reference =
+    '---\nname: a\nskills:\n  - one\n  - two\n  - three\n---\n\nYour first action is to read these files completely:\n\n- `.agents/skills/one/SKILL.md`\n- `.agents/skills/two/SKILL.md`\n- `.agents/skills/three/SKILL.md`\n- `docs/ai/repository-guidelines.md`\n';
+
+  it('undoes dropSkillFromAgent for any skill, at the reference position', () => {
+    for (const skill of ['one', 'two', 'three']) {
+      const pruned = dropSkillFromAgent(reference, skill);
+      assert.notEqual(pruned, reference);
+      assert.equal(addSkillToAgent(pruned, reference, skill), reference, skill);
+    }
+    const bare = ['one', 'two', 'three'].reduce(dropSkillFromAgent, reference);
+    assert.ok(!bare.includes('skills:'));
+    const rebuilt = ['two', 'one', 'three'].reduce(
+      (source, skill) => addSkillToAgent(source, reference, skill),
+      bare
+    );
+    assert.equal(rebuilt, reference);
+  });
+
+  it('changes nothing when the reference does not preload the skill or it is already there', () => {
+    assert.equal(addSkillToAgent(reference, reference, 'two'), reference);
+    const pruned = dropSkillFromAgent(reference, 'two');
+    assert.equal(addSkillToAgent(pruned, pruned, 'two'), pruned);
+  });
+});
+
+describe('subagent skills survive a cleanup and layer:add round trip', () => {
+  const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  const COPIED = [
+    '.agents',
+    '.claude/agents',
+    'config',
+    'package.json',
+    'playwright.config.ts',
+    'lib',
+    'src',
+  ];
+  let root;
+  const agent = (dir, name) => fs.readFileSync(path.join(dir, AGENTS_DIR, `${name}.md`), 'utf8');
+  const cleanup = (args) => runCleanup({ root, options: parseCleanupArgs(args), log: () => {} });
+  const add = (layers) => addLayers({ root, sourceDir: REPO, layers, log: () => {} });
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'layer-agents-'));
+    for (const rel of COPIED) {
+      fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+      fs.cpSync(path.join(REPO, rel), path.join(root, rel), { recursive: true });
+    }
+  });
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  it('a11y: scenario-discoverer loses accessibility-checks, then gets it back as shipped', () => {
+    cleanup(['--layers=ui']);
+    assert.ok(!agent(root, 'scenario-discoverer').includes('accessibility-checks/SKILL.md'));
+    assert.ok(!agent(root, 'scenario-discoverer').includes('  - accessibility-checks\n'));
+    const result = add(['a11y']);
+    assert.deepEqual(result.agents, [
+      `${AGENTS_DIR}/scenario-discoverer.md (preloads accessibility-checks)`,
+    ]);
+    assert.equal(agent(root, 'scenario-discoverer'), agent(REPO, 'scenario-discoverer'));
+  });
+
+  it('ui: test-writer loses pom-reviewer on an API-only project, then gets it back', () => {
+    cleanup(['--layers=api,contract']);
+    assert.ok(!agent(root, 'test-writer').includes('pom-reviewer'));
+    add(['ui']);
+    assert.equal(agent(root, 'test-writer'), agent(REPO, 'test-writer'));
+  });
+
+  it('a dry run reports the change and writes nothing', () => {
+    cleanup(['--layers=ui']);
+    const before = agent(root, 'scenario-discoverer');
+    const result = addLayers({
+      root,
+      sourceDir: REPO,
+      layers: ['a11y'],
+      dryRun: true,
+      log: () => {},
+    });
+    assert.equal(result.agents.length, 1);
+    assert.equal(agent(root, 'scenario-discoverer'), before);
   });
 });

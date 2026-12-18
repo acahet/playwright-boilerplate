@@ -20,15 +20,19 @@ Every subagent loads its skills in three ways, and `unit-tests/agents/agent-skil
 
 - **Preload.** The `skills:` frontmatter lists exactly the skills the body names, and Claude Code injects
   each one's generated `.claude/skills/<name>/SKILL.md` (the full canonical body) at startup.
-- **Read first.** The first action is to read those `SKILL.md` files and `docs/ai/repository-guidelines.md`.
-  If a read fails or is cut short, the subagent stops and names the file. It never improvises and never
-  copies the layout of another plan in `docs/test-plans/`.
+- **Read first.** The first action is to read those `SKILL.md` files and `docs/ai/repository-guidelines.md`
+  (plus the reference plan `docs/test-plans/example-order-checkout.md` for the two plan subagents). If a
+  read fails or is cut short, the subagent stops and names the file. It never improvises and copies no
+  plan layout but the reference plan's, which `setup:cleanup` and `boilerplate:update` protect.
 - **Proof.** Every plan, review and report ends with `Skills applied: <comma-separated skill names>`.
   `scenario-reviewer` gives the verdict NEEDS REVISION to a plan that lacks this line, or whose sections
   or Scenario Matrix columns differ from Step C of `discover-test-scenarios`.
 
-When you add a skill to a subagent, add it to both `skills:` and the read-first list.
-`npm run setup:cleanup` removes a deleted skill from both lists.
+Every subagent preloads at least one skill: `doc-ingester` uses `ingest-functional-docs`, and
+`test-writer` uses `autonomous-task`, `create-page-object`, `debug-test` and `pom-reviewer`. When you add
+a skill to a subagent, add it to both `skills:` and the read-first list. `npm run setup:cleanup`
+removes a pruned layer's skill from both lists, and `npm run layer:add` puts it back where the
+boilerplate has it.
 
 | Nickname     | Subagent (`name:`)    | Model    | Tools                               | Role                                                                    |
 | ------------ | --------------------- | -------- | ----------------------------------- | ----------------------------------------------------------------------- |

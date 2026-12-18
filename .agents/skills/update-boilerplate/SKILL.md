@@ -26,7 +26,7 @@ Node must be 22.18 or newer to run a `.ts` file directly. The update itself brin
 
 ## Step 3 — Preview, then apply
 
-1. Run `npm run boilerplate:update -- --dry-run` (add `--to <version>` for a release other than the newest). Show the user the files to apply and the files kept out because the project removed them. Name the release notes to read: `CHANGELOG.md` of the boilerplate at the target tag.
+1. Run `npm run boilerplate:update -- --dry-run` (add `--to <version>` for a release other than the newest). Show the user the files to apply, the files kept out because the project removed them, and the protected files to restore (`restore <file> (protected)`): the reference plan `docs/test-plans/example-order-checkout.md` comes back even if the project deleted it, because the QA subagents stop without it. Name the release notes to read: `CHANGELOG.md` of the boilerplate at the target tag.
 2. After the user agrees, run `npm run boilerplate:update`. It applies the changes with `git apply --3way`, keeps the package version the project's own, never patches `CHANGELOG.md`, `.release-please-manifest.json` or generated entry points, and records the new `boilerplateVersion`.
 
 ## Step 4 — Resolve conflicts

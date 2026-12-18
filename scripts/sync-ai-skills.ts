@@ -133,7 +133,8 @@ Your first action is to read these files completely:
 - \`docs/ai/repository-guidelines.md\`
 
 If any read fails or is cut short, stop and report which file. Never improvise, and never copy the
-structure of another file in \`docs/test-plans/\`.
+structure of a file in \`docs/test-plans/\` other than the reference plan
+\`docs/test-plans/example-order-checkout.md\`.
 
 Then follow the skill for the files or diff you were given. End every output with one line:
 \`Skills applied: <comma-separated skill names>\`.

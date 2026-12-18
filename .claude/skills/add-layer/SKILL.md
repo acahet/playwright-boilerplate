@@ -29,7 +29,7 @@ npm run layer:add -- --layers=a11y,contract --dry-run
 npm run layer:add -- --layers=a11y,contract
 ```
 
-It copies only files that do not exist yet (existing ones are reported as `kept existing`), adds missing `package.json` scripts and devDependencies, appends the layers to `config/project-profile.json`, and runs `npm run ai:skills:sync`. Paths the boilerplate version does not contain are reported as `not in the boilerplate source`; do not invent them.
+It copies only files that do not exist yet (existing ones are reported as `kept existing`), adds missing `package.json` scripts and devDependencies, appends the layers to `config/project-profile.json`, and runs `npm run ai:skills:sync`. It also puts each restored skill back into the Claude Code subagents whose boilerplate copy preloads it (for example `accessibility-checks` into `scenario-discoverer` for `a11y`, `pom-reviewer` into `test-writer` for `ui`), in both the `skills:` frontmatter and the read-first list, reported as `updated .claude/agents/<name>.md (preloads <skill>)`. Paths the boilerplate version does not contain are reported as `not in the boilerplate source`; do not invent them.
 
 ## Step 3 — Wire the layer into the existing repo
 

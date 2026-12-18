@@ -10,12 +10,15 @@ import {
   latestVersion,
   parseUpdateArgs,
   planUpdate,
+  PROTECTED,
   removedByProject,
   resolveSource,
   splitPatch,
   treePaths,
   updateBoilerplate,
 } from '#scripts/harness/update-boilerplate.ts';
+
+const [REFERENCE = ''] = PROTECTED;
 
 describe('parseUpdateArgs', () => {
   it('reads --to, --from, --source and --dry-run in both forms', () => {
@@ -109,6 +112,20 @@ describe('planning', () => {
     );
     assert.deepEqual(plan.skipped, ['layer/a.txt', 'layer/new.txt']);
     assert.deepEqual(plan.excluded, ['CHANGELOG.md', '.claude/skills/x/SKILL.md']);
+    assert.deepEqual(plan.restore, []);
+  });
+
+  it('restores a protected file the project removed, when the target release has it', () => {
+    const [reference = ''] = PROTECTED;
+    const diff = `diff --git a/${reference} b/${reference}\n--- a/${reference}\n+++ b/${reference}\n@@ -1 +1 @@\n-a\n+b\n`;
+    const fromPaths = treePaths(reference);
+    const missing = () => false;
+    const plan = planUpdate(diff, fromPaths, missing, treePaths(reference));
+    assert.deepEqual(plan.restore, [reference]);
+    assert.deepEqual(plan.skipped, []);
+    assert.deepEqual(plan.apply, []);
+    assert.deepEqual(planUpdate(diff, fromPaths, missing, new Set()).restore, []);
+    assert.deepEqual(planUpdate(diff, fromPaths, () => true, treePaths(reference)).restore, []);
   });
 
   it('resolves the source from the option, the environment, then the profile', () => {
@@ -172,6 +189,7 @@ describe('updateBoilerplate', () => {
     write(boilerplate, 'tests/bootstrap.test.mjs', 'a\nb\nc\nd\ne\nf\ng\nh\n');
     write(boilerplate, 'tests/other.txt', 'other\n');
     write(boilerplate, 'tools/old.txt', 'a\nb\nc\nd\ne\nf\ng\nh\n');
+    write(boilerplate, REFERENCE, 'reference 1.0.0\n');
     git(boilerplate, 'add', '-A');
     git(boilerplate, 'commit', '--quiet', '-m', 'v1.0.0');
     git(boilerplate, 'tag', 'playwright-boilerplate-v1.0.0');
@@ -183,7 +201,7 @@ describe('updateBoilerplate', () => {
     write(project, 'shared.txt', 'line 1\nline 2\nline 3\nline 4\nline 5 (project)\n');
     write(project, 'package.json', pkg('1.0.0'));
     write(project, 'CHANGELOG.md', '# project\n');
-    // Removed tests/bootstrap.test.mjs; kept and edited tools/old.txt.
+    // Removed tests/bootstrap.test.mjs and the protected reference plan; kept and edited tools/old.txt.
     write(project, 'tests/other.txt', 'other\n');
     write(project, 'tools/old.txt', 'a\nb\nc\nd\ne\nf\ng\nh (project)\n');
     write(
@@ -198,6 +216,7 @@ describe('updateBoilerplate', () => {
     write(boilerplate, 'layer/a.txt', 'layer 1.1.0\n');
     write(boilerplate, 'layer/new.txt', 'new in layer\n');
     write(boilerplate, 'tools/new.txt', 'new tool\n');
+    write(boilerplate, REFERENCE, 'reference 1.1.0\n');
     write(boilerplate, 'package.json', pkg('1.1.0', ',\n    "runs:compare": "node x.ts"'));
     write(boilerplate, 'CHANGELOG.md', '# 1.1.0\n');
     // Renames: one of a file the project removed, one of a file it kept.
@@ -226,6 +245,7 @@ describe('updateBoilerplate', () => {
       'tests/bootstrap.test.ts',
     ]);
     assert.deepEqual(result.excluded, ['CHANGELOG.md']);
+    assert.deepEqual(result.restored, [REFERENCE]);
     assert.equal(git(project, 'status', '--porcelain'), '');
   });
 
@@ -241,6 +261,7 @@ describe('updateBoilerplate', () => {
     assert.ok(!fs.existsSync(path.join(project, 'tools/old.txt')));
     assert.equal(read(project, 'tools/renamed.txt'), 'a (1.1.0)\nb\nc\nd\ne\nf\ng\nh (project)\n');
     assert.ok(!fs.existsSync(path.join(project, 'layer')));
+    assert.equal(read(project, REFERENCE), 'reference 1.1.0\n');
     assert.equal(read(project, 'CHANGELOG.md'), '# project\n');
     const pkgAfter = JSON.parse(read(project, 'package.json')) as {
       version: string;

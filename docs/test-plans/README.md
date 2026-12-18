@@ -2,7 +2,7 @@
 
 One Markdown file per feature or flow. Review each plan with the `review-scenarios` skill; only a plan it marks READY goes to `autonomous-task`.
 
-The plan format is Step C of `.agents/skills/discover-test-scenarios/SKILL.md`. `review-scenarios` gives any plan that differs from it the verdict NEEDS REVISION, so do not copy the layout of another plan in this folder.
+The plan format is Step C of `.agents/skills/discover-test-scenarios/SKILL.md`, and [`example-order-checkout.md`](example-order-checkout.md) is the reference plan: that format filled in. `review-scenarios` gives any plan that differs from it the verdict NEEDS REVISION. Copy the reference plan's layout, never another plan's.
 
 ## Template
 
@@ -36,4 +36,4 @@ Skipped: <layers> (out of scope)
 Skills applied: discover-test-scenarios, <other skills applied>
 ```
 
-`example-order-checkout.md` shows how the practice skills reason (boundaries, transitions, barrier checks). It is a worked example, not the plan format, and a project may delete it.
+Keep `example-order-checkout.md`. The QA subagents read it first and stop when it is missing, so it is protected: `npm run setup:cleanup` never removes it, and `npm run boilerplate:update` restores it if it was deleted.

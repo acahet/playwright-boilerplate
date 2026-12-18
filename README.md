@@ -167,8 +167,7 @@ Starter prompts (paste into your assistant):
 
    > Using `review-scenarios` and the `boundary-and-risk-analysis`, `state-transitions`, `test-pyramid-layers` and `accessibility-checks` skills, write a test plan
    > in `docs/test-plans/<feature>.md` for this requirement: `<paste requirement>`. Quote every oracle,
-   > mark unknowns, and use exactly the sections and Scenario Matrix columns of Step C in
-   > `discover-test-scenarios`.
+   > mark unknowns, and follow the reference plan `docs/test-plans/example-order-checkout.md`.
 
 2. **Implement** (`autonomous-task`):
 
@@ -573,8 +572,8 @@ flowchart LR
 
 Every practice skill quotes oracles verbatim from the test basis and marks missing inputs
 `unknown`. See [docs/test-plans/example-order-checkout.md](docs/test-plans/example-order-checkout.md)
-for a worked example of that reasoning. The plan format itself is Step C of
-`discover-test-scenarios`.
+for the reference output: the plan format of `discover-test-scenarios` (Step C), filled in. It is
+protected: `setup:cleanup` never removes it and `boilerplate:update` restores it.
 
 ## Licence
 
