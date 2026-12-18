@@ -16,6 +16,7 @@ import {
   pruneBrowsersInCi,
   pruneBrowsersInConfig,
   LEAD_WORKER_SKILL,
+  dropSkillFromAgent,
   runCleanup,
   stripA11yFixture,
   stripZapProxy,
@@ -181,6 +182,18 @@ export const test = mergeTests(pages, failureContext, accessibility);
     const out = standaloneClaudeMd(source);
     assert.ok(!out.includes('AGENTS.md'));
     assert.match(out, /docs\/ai\/repository-guidelines\.md/);
+  });
+
+  it('drops a deleted skill from a subagent preload and read-first list only', () => {
+    const agent =
+      '---\nname: a\ntools: Read\nskills:\n  - discover-test-scenarios\n  - accessibility-checks\n---\n\nRead:\n\n- `.agents/skills/discover-test-scenarios/SKILL.md`\n- `.agents/skills/accessibility-checks/SKILL.md`\n- `docs/ai/repository-guidelines.md`\n';
+    const out = dropSkillFromAgent(agent, 'accessibility-checks');
+    assert.ok(!out.includes('accessibility-checks'));
+    assert.match(out, /skills:\n {2}- discover-test-scenarios\n---/);
+    assert.match(out, /- `\.agents\/skills\/discover-test-scenarios\/SKILL\.md`\n- `docs/);
+    const none = dropSkillFromAgent(out, 'discover-test-scenarios');
+    assert.ok(!none.includes('skills:') && none.startsWith('---\nname: a\ntools: Read\n---\n'));
+    assert.equal(dropSkillFromAgent(none, 'debug-test'), none);
   });
 });
 
@@ -477,6 +490,20 @@ describe('runCleanup pruning matrix on a copy of the repository', () => {
         .readFileSync(path.join(root, 'AGENTS.md'), 'utf8')
         .includes('(.agents/skills/pom-reviewer/')
     );
+  });
+
+  it('Claude + no a11y: subagents stop preloading and reading the deleted skill', () => {
+    run(['--agents=claude', '--layers=ui']);
+    assert.ok(!exists('.agents/skills/accessibility-checks'));
+    skillsOk(['claude']);
+    const discoverer = fs.readFileSync(
+      path.join(root, '.claude/agents/scenario-discoverer.md'),
+      'utf8'
+    );
+    assert.ok(!discoverer.includes('  - accessibility-checks\n'));
+    assert.ok(!discoverer.includes('.agents/skills/accessibility-checks/'));
+    assert.ok(discoverer.includes('  - discover-test-scenarios\n'));
+    assert.ok(discoverer.includes('- `.agents/skills/discover-test-scenarios/SKILL.md`'));
   });
 
   it('Lead/Worker: delegate-to-claude survives only with both claude and codex', () => {

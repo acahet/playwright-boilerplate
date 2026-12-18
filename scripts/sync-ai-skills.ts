@@ -1,7 +1,8 @@
 // Generates every tool-specific AI entry point from the canonical, tool-neutral skills in
 // .agents/skills/<name>/SKILL.md, so a workflow is written once and every assistant sees the same
 // list:
-//   - .claude/skills/<name>/SKILL.md     Claude Code (/name)
+//   - .claude/skills/<name>/SKILL.md     Claude Code (/name): a full copy of the canonical body, so
+//                                        a subagent's `skills:` frontmatter preloads the workflow
 //   - .claude/agents/<name>.md           Claude Code subagents, for skills in CLAUDE_SUBAGENTS
 //   - .github/prompts/<name>.prompt.md   GitHub Copilot (/name)
 //   - AGENTS.md skill index              Codex and any AGENTS.md-aware tool
@@ -48,6 +49,7 @@ interface Skill {
   name: string;
   description: string;
   file: string;
+  body: string;
 }
 function readSkills(root: string): Skill[] {
   const dirs = fs
@@ -59,8 +61,10 @@ function readSkills(root: string): Skill[] {
   return dirs.map((dir) => {
     const file = `${SKILLS_DIR}/${dir}/SKILL.md`;
     const content = fs.readFileSync(path.join(root, file), 'utf8').replaceAll('\r\n', '\n');
-    const frontmatter = content.match(/^---\n([\s\S]*?)\n---\n/)?.[1];
-    if (!frontmatter) throw new Error(`${file}: missing YAML frontmatter`);
+    const header = content.match(/^---\n([\s\S]*?)\n---\n/);
+    const frontmatter = header?.[1];
+    if (!header || !frontmatter) throw new Error(`${file}: missing YAML frontmatter`);
+    const body = content.slice(header[0].length).trim();
 
     // Only single-line `name:` / `description:` scalars are used, which keeps this dependency-free.
     const field = (key: string) =>
@@ -77,7 +81,8 @@ function readSkills(root: string): Skill[] {
     if (description.length > MAX_DESCRIPTION_LENGTH) {
       throw new Error(`${file}: description exceeds ${MAX_DESCRIPTION_LENGTH} characters`);
     }
-    return { name, description, file };
+    if (!body) throw new Error(`${file}: missing body`);
+    return { name, description, file, body };
   });
 }
 
@@ -90,7 +95,9 @@ function yamlString(value: string) {
   return singles > doubles ? JSON.stringify(value) : `'${value.replaceAll("'", "''")}'`;
 }
 
-function claudeSkill({ name, description, file }: Skill) {
+// The stub carries the whole canonical body, not a pointer: Claude Code injects this file into a
+// subagent that lists the skill under `skills:`, and a pointer alone would preload nothing useful.
+function claudeSkill({ name, description, file, body }: Skill) {
   return `---
 name: ${name}
 description: ${yamlString(description)}
@@ -98,23 +105,38 @@ description: ${yamlString(description)}
 
 ${MARKER_LINE}
 
-Read \`${file}\` completely and follow it. Relative paths in that file resolve from
+Copied from \`${file}\`, the canonical source. Relative paths below resolve from
 \`${SKILLS_DIR}/${name}/\`.
+
+${body}
 
 $ARGUMENTS
 `;
 }
 
+// Same read-first and proof rules as the hand-written QA subagents in .claude/agents/;
+// unit-tests/agents/agent-skills.test.ts checks every subagent for them.
 function claudeAgent({ name, description, file }: Skill) {
   return `---
 name: ${name}
 description: ${yamlString(description)}
 tools: ${CLAUDE_SUBAGENTS[name]}
+skills:
+  - ${name}
 ---
 
 ${MARKER_LINE}
 
-Read \`${file}\` completely and follow it for the files or diff you were given.
+Your first action is to read these files completely:
+
+- \`${file}\`
+- \`docs/ai/repository-guidelines.md\`
+
+If any read fails or is cut short, stop and report which file. Never improvise, and never copy the
+structure of another file in \`docs/test-plans/\`.
+
+Then follow the skill for the files or diff you were given. End every output with one line:
+\`Skills applied: <comma-separated skill names>\`.
 `;
 }
 
