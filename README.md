@@ -167,7 +167,8 @@ Starter prompts (paste into your assistant):
 
    > Using `review-scenarios` and the `boundary-and-risk-analysis`, `state-transitions`, `test-pyramid-layers` and `accessibility-checks` skills, write a test plan
    > in `docs/test-plans/<feature>.md` for this requirement: `<paste requirement>`. Quote every oracle,
-   > mark unknowns, and follow `docs/test-plans/example-order-checkout.md`.
+   > mark unknowns, and use exactly the sections and Scenario Matrix columns of Step C in
+   > `discover-test-scenarios`.
 
 2. **Implement** (`autonomous-task`):
 
@@ -555,24 +556,25 @@ flowchart LR
   I --> J[runs:compare<br/>against a baseline]
 ```
 
-| Skill / command              | Input                     | Output                                                                     |
-| ---------------------------- | ------------------------- | -------------------------------------------------------------------------- |
-| `markitdown <file>`          | PDF, Word, Excel file     | Markdown in `FUNCTIONAL_DOCS_DIR`                                          |
-| `discover-test-scenarios`    | Feature, ticket, docs     | `docs/test-plans/<feature>.md` with reusable entry flow, already reviewed  |
-| `acceptance-criteria`        | Story or requirement      | Testable criteria `AC-n`, their tests, and the acceptance verdict          |
-| `boundary-and-risk-analysis` | Requirement, rule, field  | Risk, technique, boundary cases (on / just inside / just outside), oracles |
-| `state-transitions`          | Lifecycle or workflow     | State model, allowed and forbidden transitions, guard boundaries           |
-| `accessibility-checks`       | Screen, control or story  | Barrier checks per surface                                                 |
-| `security-tests`             | Feature with assets       | Security conditions traced to a requirement or threat, refusals expected   |
-| `test-pyramid-layers`        | Conditions from the above | Layer (`unit-tests/`, `src/models/`, `src/tests/ui/`) and tag              |
-| `automation-roi`             | Candidate sets of tests   | `docs/automation-decisions/<topic>.md`, Proposed until a person approves   |
-| `review-scenarios`           | A plan file               | Report with READY / NEEDS ATTENTION / BLOCKED and `Evidence still needed`  |
-| `autonomous-task`            | A READY plan or a request | Implemented, verified and indexed change                                   |
-| `npm run runs:compare`       | Baseline and last run     | Regressions, new failures, flaky, missing and slower tests                 |
+| Skill / command              | Input                     | Output                                                                      |
+| ---------------------------- | ------------------------- | --------------------------------------------------------------------------- |
+| `markitdown <file>`          | PDF, Word, Excel file     | Markdown in `FUNCTIONAL_DOCS_DIR`                                           |
+| `discover-test-scenarios`    | Feature, ticket, docs     | `docs/test-plans/<feature>.md` with reusable entry flow, already reviewed   |
+| `acceptance-criteria`        | Story or requirement      | Testable criteria `AC-n`, their tests, and the acceptance verdict           |
+| `boundary-and-risk-analysis` | Requirement, rule, field  | Risk, technique, boundary cases (on / just inside / just outside), oracles  |
+| `state-transitions`          | Lifecycle or workflow     | State model, allowed and forbidden transitions, guard boundaries            |
+| `accessibility-checks`       | Screen, control or story  | Barrier checks per surface                                                  |
+| `security-tests`             | Feature with assets       | Security conditions traced to a requirement or threat, refusals expected    |
+| `test-pyramid-layers`        | Conditions from the above | Layer (`unit-tests/`, `src/models/`, `src/tests/ui/`) and tag               |
+| `automation-roi`             | Candidate sets of tests   | `docs/automation-decisions/<topic>.md`, Proposed until a person approves    |
+| `review-scenarios`           | A plan file               | READY / NEEDS ATTENTION / BLOCKED / NEEDS REVISION, `Evidence still needed` |
+| `autonomous-task`            | A READY plan or a request | Implemented, verified and indexed change                                    |
+| `npm run runs:compare`       | Baseline and last run     | Regressions, new failures, flaky, missing and slower tests                  |
 
 Every practice skill quotes oracles verbatim from the test basis and marks missing inputs
 `unknown`. See [docs/test-plans/example-order-checkout.md](docs/test-plans/example-order-checkout.md)
-for the reference output.
+for a worked example of that reasoning. The plan format itself is Step C of
+`discover-test-scenarios`.
 
 ## Licence
 

@@ -2,6 +2,8 @@
 
 One Markdown file per feature or flow. Review each plan with the `review-scenarios` skill; only a plan it marks READY goes to `autonomous-task`.
 
+The plan format is Step C of `.agents/skills/discover-test-scenarios/SKILL.md`. `review-scenarios` gives any plan that differs from it the verdict NEEDS REVISION, so do not copy the layout of another plan in this folder.
+
 ## Template
 
 ```md
@@ -9,19 +11,29 @@ One Markdown file per feature or flow. Review each plan with the `review-scenari
 
 Approved-By: <!-- `human` once a person has signed off the plan; `autonomous-task` waits for it -->
 
-## Test Basis
+## Scope and evidence
 
-Requirements, user stories, specs or UI states this plan is derived from. Mark anything missing as `unknown`.
+Acceptance criteria mapped to their sources. Unavailable sources, and every unverified claim marked as an assumption.
 
-## Oracles
+## Reusable Entry Flow
 
-For each test, the expected result quoted verbatim from the test basis.
+The starting spec and page objects, the ordered steps, and the arrival assertion.
 
-## Layer Placement
+## Test data
 
-For each test, the layer (`unit-tests/`, `src/models/`, `src/tests/ui/`) and its tag (`@smoke`, `@regression`, `@destructive`).
+Roles, fixtures, configuration keys, data factories and cleanup, mapped to case IDs.
 
-## Evidence Still Needed
+## Scenario Matrix
 
-Results or inputs the test basis does not state. These never count as a pass.
+| ID  | Scenario | Tags | Preconditions | Action | Observable assertion | Evidence or assumption | Automation status |
+| --- | -------- | ---- | ------------- | ------ | -------------------- | ---------------------- | ----------------- |
+
+## Open points
+
+Each unresolved question, linked to the affected IDs, with a workaround or deferral.
+
+Skipped: <layers> (out of scope)
+Skills applied: discover-test-scenarios, <other skills applied>
 ```
+
+`example-order-checkout.md` shows how the practice skills reason (boundaries, transitions, barrier checks). It is a worked example, not the plan format, and a project may delete it.

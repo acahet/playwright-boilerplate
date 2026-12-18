@@ -1,7 +1,9 @@
 # Order checkout test plan (worked example)
 
-Reference format for the test-design pipeline (`boundary-and-risk-analysis` → `state-transitions` → `accessibility-checks` → `test-pyramid-layers`, gated by
-`review-scenarios`). The feature is fictional: the test basis below is the only source of truth, and
+A worked example of the reasoning in the test-design pipeline, not the plan format: a drafted plan
+uses the sections and Scenario Matrix of Step C in `discover-test-scenarios`, and a project may delete
+this file. The pipeline is `boundary-and-risk-analysis` → `state-transitions` → `accessibility-checks` → `test-pyramid-layers`, gated by
+`review-scenarios`. The feature is fictional: the test basis below is the only source of truth, and
 anything it does not say is `unknown`.
 
 ## Test Basis

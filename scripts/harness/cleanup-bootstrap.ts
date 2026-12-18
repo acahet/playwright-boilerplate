@@ -52,6 +52,25 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 export const SETUP_SKILLS = ['bootstrap-repo', 'setup-a11y', 'setup-zap-passive'];
 
+const CLAUDE_AGENTS_DIR = '.claude/agents';
+
+/**
+ * Removes one skill from a subagent file: its `  - <skill>` item in the `skills:` frontmatter (and
+ * the `skills:` key once the list is empty) and its `` - `.agents/skills/<skill>/SKILL.md` `` line
+ * in the read-first list. Everything else is left untouched.
+ */
+export function dropSkillFromAgent(source: string, skill: string) {
+  const header = /^---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(source)?.[0];
+  if (!header) return source;
+  const frontmatter = header
+    .replace(new RegExp(String.raw`^[ \t]+- ${skill}[ \t]*\r?\n`, 'm'), '')
+    .replace(/^skills:[ \t]*\r?\n(?![ \t]+- )/m, '');
+  const body = source
+    .slice(header.length)
+    .replace(new RegExp(String.raw`^- \`\.agents/skills/${skill}/SKILL\.md\`[ \t]*\r?\n`, 'm'), '');
+  return frontmatter + body;
+}
+
 // Tests of the bootstrap itself: they need the full boilerplate, so they fail once a project is pruned.
 export const BOOTSTRAP_TESTS = ['unit-tests/harness/cleanup-bootstrap.test.ts'];
 
@@ -367,6 +386,8 @@ export function runCleanup({
   const abs = (rel: string) => path.join(root, rel);
   const remove = (rel: string) => {
     if (PROTECTED_PATHS.includes(rel)) return;
+    const skill = /^\.agents\/skills\/([a-z0-9-]+)$/.exec(rel)?.[1];
+    if (skill) dropSkillFromAgents(skill);
     if (!fs.existsSync(abs(rel))) return;
     if (!options.dryRun) fs.rmSync(abs(rel), { recursive: true, force: true });
     note(`removed ${rel}`);
@@ -379,6 +400,14 @@ export function runCleanup({
     if (!options.dryRun) fs.writeFileSync(abs(rel), after);
     note(`updated ${rel}`);
   };
+  // A subagent stops when a file in its read-first list is missing, so a deleted skill leaves the
+  // `skills:` frontmatter and the read-first list of every subagent with it.
+  function dropSkillFromAgents(skill: string) {
+    if (!fs.existsSync(abs(CLAUDE_AGENTS_DIR))) return;
+    for (const file of fs.readdirSync(abs(CLAUDE_AGENTS_DIR)).filter((f) => f.endsWith('.md'))) {
+      edit(`${CLAUDE_AGENTS_DIR}/${file}`, (source) => dropSkillFromAgent(source, skill));
+    }
+  }
 
   const profile = readProfile(root);
   const agents = options.agents ?? parseAgents(profile.aiAgents);
