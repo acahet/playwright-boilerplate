@@ -431,9 +431,10 @@ Versions follow [Semantic Versioning](https://semver.org) and are driven by
   Earlier breaking changes are excluded. The PR bumps `package.json` and updates
   [`CHANGELOG.md`](CHANGELOG.md) (Features, Bug Fixes, Documentation, Maintenance) and
   `boilerplateVersion` in [`config/project-profile.json`](config/project-profile.json).
-- Prettier leaves the generated root changelog unchanged. After merging the Release PR, run
-  **Release** again on `main` to create the tag and GitHub release. Repositories bootstrapped from
-  this template can read `boilerplateVersion` to know which release they started from, and run
+- Prettier leaves the generated root changelog unchanged. Merging the Release PR updates
+  `.release-please-manifest.json` on `main`, triggering **Release** to create the tag and GitHub
+  release automatically. Only manual runs can open or update a Release PR. Repositories bootstrapped
+  from this template can read `boilerplateVersion` to know which release they started from, and run
   `npm run boilerplate:update` to take a newer one ([Playbook D](docs/setup/SETUP.en.md#playbook-d--take-a-newer-boilerplate-release)).
 
 > **Optional `RELEASE_PLEASE_TOKEN` secret.** Pull requests opened with the default `GITHUB_TOKEN`
