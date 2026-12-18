@@ -15,6 +15,15 @@
         ]
       },
       {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/scripts/prevent-layer-rewrite.mjs"
+          }
+        ]
+      },
+      {
         "matcher": "Read|Grep|Glob|Bash|WebSearch|WebFetch|mcp__playwright__browser_(navigate|navigate_back|open)",
         "hooks": [
           {

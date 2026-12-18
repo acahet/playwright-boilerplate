@@ -19,6 +19,128 @@ Two paths, each a copy-paste walkthrough with exact commands, AI prompts and exp
 
 👉 [Step-by-step guide (English)](docs/setup/SETUP.en.md) · [Guida passo-passo (Italiano)](docs/setup/SETUP.it.md)
 
+🤖 **How the AI harness works and which skill to start from:** [Harness guide (English)](docs/ai/HARNESS_GUIDE.md) · [Guida all'harness (Italiano)](docs/ai/HARNESS_GUIDE.it.md)
+
+## How to use it
+
+Once the project is set up, pick the line that matches what you have in hand and follow its recipe.
+You start a skill by typing `/<skill>` in Claude Code or Copilot, or `$<skill>` in Codex. You can
+also describe the task in plain words and the assistant picks the skill.
+
+| You have…                                           | Recipe                                                     |
+| --------------------------------------------------- | ---------------------------------------------------------- |
+| A specification as PDF, Word, Excel or PowerPoint   | [1. From a document to tests](#1-from-a-document-to-tests) |
+| A ticket or user story, no document                 | [2. From a story to tests](#2-from-a-story-to-tests)       |
+| Tests that already exist and you want them reviewed | [3. Review existing tests](#3-review-existing-tests)       |
+| A test plan someone else wrote                      | [4. Review a test plan](#4-review-a-test-plan)             |
+| A failing or flaky test                             | [5. Fix a failing test](#5-fix-a-failing-test)             |
+| A question: is it worth automating?                 | [6. Decide what to automate](#6-decide-what-to-automate)   |
+| One screen to check for accessibility or security   | [7. Check one screen](#7-check-one-screen)                 |
+| A finished branch                                   | [8. Before a pull request](#8-before-a-pull-request)       |
+| A project to keep up to date or extend              | [9. Maintain the project](#9-maintain-the-project)         |
+
+Every recipe that writes tests stops twice for a person: once to approve the plan, once to approve
+an automation decision. No answer is not an approval.
+
+### 1. From a document to tests
+
+1. **Convert the document to Markdown.** Install the converter once with
+   `uv tool install "markitdown[all]"`, then convert each file into one folder:
+
+   ```sh
+   mkdir -p ../functional-docs
+   markitdown checkout-spec.pdf  > ../functional-docs/checkout-spec.md
+   markitdown checkout-rules.docx > ../functional-docs/checkout-rules.md
+   markitdown price-table.xlsx   > ../functional-docs/price-table.md   # each sheet becomes a table
+   ```
+
+   Open the result and check it. A scanned PDF has no text to extract and comes out nearly empty:
+   run it through OCR first. Keep these files out of the repository when they hold customer data.
+
+2. **Tell the skills where the documents are.** Add `FUNCTIONAL_DOCS_DIR=../functional-docs` to
+   `.env`. If you also have the application's code, add `DOMAIN_REPOS=frontend=../my-frontend`.
+
+3. **Draft the plan.** Run `/discover-test-scenarios` and name the feature, for example
+   "checkout with a discount code". It reads the documents, finds the page objects and fixtures you
+   can reuse, and writes `docs/test-plans/<feature>.md`. When the documents have no testable
+   acceptance criteria, it writes them first with `acceptance-criteria`.
+
+4. **Deepen the plan where it matters** (optional; each skill adds to the same plan):
+   - `/boundary-and-risk-analysis` for fields, rules and limits;
+   - `/state-transitions` for statuses and workflows;
+   - `/accessibility-checks` and `/security-tests` for the screens and data involved;
+   - `/test-pyramid-layers` to put each case on the cheapest layer that proves it.
+
+5. **Gate the plan.** Run `/review-scenarios docs/test-plans/<feature>.md` until it says READY.
+   Read the plan, then add `Approved-By: human` to its header yourself.
+
+6. **Implement.** Run `/autonomous-task docs/test-plans/<feature>.md`. It writes the page objects,
+   fixtures and specs, runs `npm run verify:agent`, fixes its own failures (at most 5 attempts) and
+   has `pom-reviewer` check the result.
+
+7. **Check what changed.** Run `npm run runs:baseline` on a green run before step 6, and
+   `npm run runs:compare` after it. See [Compare two runs](#compare-two-runs).
+
+### 2. From a story to tests
+
+1. Run `/acceptance-criteria` with the story pasted in. It returns criteria numbered `AC-1`,
+   `AC-2`… and marks anything it had to guess as `unknown`. Answer those before going on.
+2. Continue with step 3 of [recipe 1](#1-from-a-document-to-tests), pasting the criteria instead of
+   pointing at documents.
+
+### 3. Review existing tests
+
+| What you want to know                                 | Run                                                            |
+| ----------------------------------------------------- | -------------------------------------------------------------- |
+| Do these page objects and specs follow the POM rules? | `/pom-reviewer src/pages/checkout src/tests/ui/checkout`       |
+| Fix a spec that has raw locators or hard-coded data   | `/refactor-spec src/tests/ui/checkout.spec.ts`                 |
+| Is everything on this branch fine to merge?           | `/review-branch <branch>`                                      |
+| What is in this GitHub pull request, and is it ready? | `/investigate-pr <number>`                                     |
+| Are the tests on the right layer (unit, API or UI)?   | `/test-pyramid-layers` on the folder or the plan               |
+| Is the suite paying off? Flaky rate, run time, upkeep | `/automation-roi` (see [recipe 6](#6-decide-what-to-automate)) |
+
+`pom-reviewer` and `review-branch` only report; nothing changes until you ask for the fixes.
+
+### 4. Review a test plan
+
+Run `/review-scenarios docs/test-plans/<plan>.md`. It checks completeness, test data, merge
+coherence and whether each case can be automated, and ends with READY, NEEDS ATTENTION or BLOCKED
+and an `Evidence still needed` list.
+
+### 5. Fix a failing test
+
+1. Run `/debug-test <spec path>` and paste the error. It classifies the failure, reproduces it
+   narrowly and fixes the cause without loosening an assertion.
+2. Run `/log-test-error` to record the cause and fix in `docs/troubleshooting.md`.
+3. When a whole run went red, `npm run runs:compare` shows which tests regressed, which are new
+   failures and which were already failing.
+
+### 6. Decide what to automate
+
+Run `/automation-roi` with the candidate tests or a plan. It writes a recommendation to
+`docs/automation-decisions/<topic>.md` with the break-even point and the metrics to watch, then
+stops. Nothing is automated until a person sets `Approved-By: human` and `Status: Approved` in that
+file; `autonomous-task` checks it.
+
+### 7. Check one screen
+
+- `/accessibility-checks` with the screen or story: barriers per surface (keyboard, focus, screen
+  reader, zoom). Automated axe checks are the `a11y` layer.
+- `/security-tests` with the feature: who may do what, refusals to expect, sessions and input.
+  Automated passive scanning is the `zap-passive` layer.
+
+### 8. Before a pull request
+
+1. `/review-branch <branch>`: the checks plus a review against this repository's rules.
+2. `/pr-description-writer`: a short description, and it flags unrelated changes in the diff.
+3. `/safe-rename` before renaming or changing any value that more than one file uses.
+
+### 9. Maintain the project
+
+- `/add-layer`: bring back a layer the bootstrap removed, such as `a11y` or `api`.
+- `npm run boilerplate:update` (or `/update-boilerplate`): take a newer boilerplate release
+  ([guide](docs/setup/SETUP.en.md#playbook-d--take-a-newer-boilerplate-release)).
+
 ## Quick Start & Graphify Setup (No MCP)
 
 Opening this repository in Claude Code, GitHub Copilot or Codex loads [AGENTS.md](AGENTS.md), the
@@ -37,7 +159,7 @@ npm run verify:agent
 
 `graphify extract .` writes the knowledge graph to `graphify-out/` (`GRAPH_REPORT.md`,
 `graph.json`). Agents query it with `graphify query`, `graphify path` and `graphify explain`, and
-`graphify update .` refreshes it (`graphify-sync.mjs` runs it for you when the CLI is installed).
+`graphify update .` refreshes it (`graphify-sync.ts` runs it for you when the CLI is installed).
 
 Starter prompts (paste into your assistant):
 
@@ -55,7 +177,7 @@ Starter prompts (paste into your assistant):
 3. **Diagnose** (`debug-test`):
 
    > Use `debug-test` on `<spec path>`. Run it with `--reporter=json`, summarise it with
-   > `node scripts/harness/failure-extractor.mjs`, and fix the cause without loosening any assertion.
+   > `node scripts/harness/failure-extractor.ts`, and fix the cause without loosening any assertion.
 
 How the guardrails work (Claude Code hooks in `.claude/settings.json`; the same rules also run in
 `npm run guidelines:check`, the pre-commit hook and CI for every assistant):
@@ -89,7 +211,7 @@ How the guardrails work (Claude Code hooks in `.claude/settings.json`; the same 
 
 ## Requirements
 
-- Node.js 22 or newer
+- Node.js 22.18+ on the 22.x line, or Node.js 24+ (native TypeScript, no build step)
 - npm
 
 ## Quick start
@@ -108,28 +230,47 @@ example specs (session reuse, sign-out and form validation) in all three browser
 
 ## Scripts
 
-| Command                                          | What it does                                                                                                |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `npm test`                                       | Run all tests in all browsers, except `@destructive`                                                        |
-| `npm run test:ci`                                | Like `npm test` plus `--forbid-only` (what CI runs)                                                         |
-| `npm run test:changed` / `test:changed:main`     | Run only specs changed since `HEAD` / `main`                                                                |
-| `npm run test:debug`                             | Run with the Playwright inspector (`--debug`)                                                               |
-| `npm run test:smoke` / `test:regression`         | Run only the `@smoke` or `@regression` suite                                                                |
-| `npm run test:destructive`                       | Run only the `@destructive` tests                                                                           |
-| `npm run test:chromium` / `:firefox` / `:webkit` | Run tests in one browser                                                                                    |
-| `npm run test:headed`                            | Run tests with a visible browser                                                                            |
-| `npm run test:ui`                                | Open Playwright UI mode                                                                                     |
-| `npm run test:list`                              | List tests without running them                                                                             |
-| `npm run test:unit`                              | Run the `node:test` unit tests                                                                              |
-| `npm run report`                                 | Open the last HTML report                                                                                   |
-| `npm run guidelines:check`                       | Check the mechanical repository guidelines                                                                  |
-| `npm run verify:agent`                           | Fail-fast gates: guidelines, types, lint, format, unit, changed specs                                       |
-| `npm run ai:skills:sync` / `ai:skills:check`     | Generate, or verify, the AI skill entries for the enabled assistants                                        |
-| `npm run setup:cleanup`                          | Prune unused assistants, browsers and capabilities ([details](#bootstrap-a-project-keep-only-what-you-use)) |
-| `npm run browser:check`                          | Check that the browsers `playwright.config.ts` uses are installed                                           |
-| `npm run type:check`                             | Type-check with `tsc`                                                                                       |
-| `npm run lint` / `lint:fix`                      | Lint with ESLint, optionally applying fixes                                                                 |
-| `npm run format` / `format:check`                | Format, or check formatting, with Prettier                                                                  |
+| Command                                          | What it does                                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm test`                                       | Run all tests in all browsers, except `@destructive`                                                                                       |
+| `npm run test:ci`                                | Like `npm test` plus `--forbid-only` (what CI runs)                                                                                        |
+| `npm run test:changed` / `test:changed:main`     | Run only specs changed since `HEAD` / `main`                                                                                               |
+| `npm run test:debug`                             | Run with the Playwright inspector (`--debug`)                                                                                              |
+| `npm run test:smoke` / `test:regression`         | Run only the `@smoke` or `@regression` suite                                                                                               |
+| `npm run test:destructive`                       | Run only the `@destructive` tests                                                                                                          |
+| `npm run test:chromium` / `:firefox` / `:webkit` | Run tests in one browser                                                                                                                   |
+| `npm run test:headed`                            | Run tests with a visible browser                                                                                                           |
+| `npm run test:ui`                                | Open Playwright UI mode                                                                                                                    |
+| `npm run test:list`                              | List tests without running them                                                                                                            |
+| `npm run test:unit`                              | Run the `node:test` unit tests                                                                                                             |
+| `npm run report`                                 | Open the last HTML report                                                                                                                  |
+| `npm run runs:baseline` / `runs:compare`         | Keep the last run as the baseline, or compare the last run with it ([details](#compare-two-runs))                                          |
+| `npm run guidelines:check`                       | Check the mechanical repository guidelines                                                                                                 |
+| `npm run verify:agent`                           | Fail-fast gates: guidelines, types, lint, format, unit, changed specs                                                                      |
+| `npm run ai:skills:sync` / `ai:skills:check`     | Generate, or verify, the AI skill entries for the enabled assistants                                                                       |
+| `npm run setup:cleanup`                          | Prune unused assistants, browsers and capabilities ([details](#bootstrap-a-project-keep-only-what-you-use))                                |
+| `npm run boilerplate:update`                     | In a bootstrapped project: take a newer boilerplate release ([guide](docs/setup/SETUP.en.md#playbook-d--take-a-newer-boilerplate-release)) |
+| `npm run browser:check`                          | Check that the browsers `playwright.config.ts` uses are installed                                                                          |
+| `npm run type:check`                             | Type-check with `tsc`                                                                                                                      |
+| `npm run lint` / `lint:fix`                      | Lint with ESLint, optionally applying fixes                                                                                                |
+| `npm run format` / `format:check`                | Format, or check formatting, with Prettier                                                                                                 |
+
+### Compare two runs
+
+Every local run also writes Playwright's JSON report to `test-runs/last-run.json` (ignored by git).
+Keep a run you trust, for example the last green run on `main`, with `npm run runs:baseline`.
+After a change, `npm run runs:compare` lists what changed, per test and browser project:
+regressions and new failures first, then tests still failing, newly flaky, newly skipped or
+missing, slower (at least 2x and 1 s slower), fixed and added. It exits with code 1 when a test
+that passed now fails or a new test fails.
+
+```bash
+npm run runs:compare -- old.json new.json --slow-factor=1.5 --slow-min-ms=500 --no-fail
+```
+
+A missing test is lost coverage: confirm it was removed on purpose. When the two runs cover
+different browser projects, the report says so first. CI passes its own `--reporter` list, so add
+`json` there to compare CI runs.
 
 ## Test tags
 
@@ -248,18 +389,19 @@ and `setup-zap-passive`, runs `npm run ai:skills:sync`, and finishes with `npm r
 ### `npm run setup:cleanup`
 
 ```sh
-npm run setup:cleanup -- --agents=claude,copilot --browsers=chromium,pixel-7 --no-zap
+npm run setup:cleanup -- --agents=claude,copilot --layers=ui,api,contract,mobile --browsers=chromium,pixel-7
 ```
 
-| Flag                | Effect                                                                                                                                                                                                           |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--agents=<list>`   | Keep `claude`, `copilot`, `codex`, or a comma-separated subset. Deletes the rest (`.claude/` and `CLAUDE.md`; `.github/prompts/` and `.github/copilot-instructions.md`; `AGENTS.md` when only `claude` is kept). |
-| `--browsers=<list>` | Keep `chromium`, `firefox`, `webkit`, `all-desktop`, `pixel-7`, `iphone-15`. Prunes `playwright.config.ts`, the CI browser matrix and the `test:<browser>` scripts.                                              |
-| `--api-only`        | No UI: removes `src/pages/`, the UI specs, the auth setup, the page fixtures and the `pom-reviewer` skill, and leaves one `api` project. Cannot be combined with `--browsers`.                                   |
-| `--no-a11y`         | Removes the axe-core wiring, the a11y config and specs, and the `accessibility-checks` skill.                                                                                                                    |
-| `--no-zap`          | Removes `config/zap/`, `scripts/security/`, the ZAP workflow and the `ZAP_PROXY_URL` routing.                                                                                                                    |
-| `--no-graphify`     | Removes `graphify-out/`.                                                                                                                                                                                         |
-| `--dry-run`         | Lists every change without making it.                                                                                                                                                                            |
+| Flag                | Effect                                                                                                                                                                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--agents=<list>`   | Keep `claude`, `copilot`, `codex`, or a comma-separated subset. Deletes the rest (`.claude/` and `CLAUDE.md`; `.github/prompts/` and `.github/copilot-instructions.md`; `AGENTS.md` when only `claude` is kept).                                                                                       |
+| `--browsers=<list>` | Keep `chromium`, `firefox`, `webkit`, `all-desktop`, `pixel-7`, `iphone-15`. Prunes `playwright.config.ts`, the CI browser matrix and the `test:<browser>` scripts.                                                                                                                                    |
+| `--layers=<list>`   | Testing layers to keep: `ui`, `api`, `contract`, `a11y` (needs `ui`), `mobile` (needs `ui`), `zap-passive`, `zap-active`. Prunes the rest; without `ui` one `api` project remains and `--browsers` is rejected. Presets: `ui,api,contract,a11y` · `api,contract` · `ui,api,contract,a11y,zap-passive`. |
+| `--api-only`        | Legacy alias for `--layers=api,contract`.                                                                                                                                                                                                                                                              |
+| `--no-a11y`         | Removes the axe-core wiring, the a11y config and specs, and the `accessibility-checks` skill.                                                                                                                                                                                                          |
+| `--no-zap`          | Removes `config/zap/`, `scripts/security/`, the ZAP workflow and the `ZAP_PROXY_URL` routing.                                                                                                                                                                                                          |
+| `--no-graphify`     | Removes `graphify-out/`.                                                                                                                                                                                                                                                                               |
+| `--dry-run`         | Lists every change without making it.                                                                                                                                                                                                                                                                  |
 
 The selection is stored in [`config/project-profile.json`](config/project-profile.json)
 (`aiAgents: "all"` by default). `npm run ai:skills:sync` and `ai:skills:check` read it, so they
@@ -326,20 +468,30 @@ once in `.agents/skills/<name>/SKILL.md` and shared by every supported assistant
 | `debug-test`                 | Triages a failing or flaky test and fixes the cause                                   |
 | `log-test-error`             | Diagnoses a test failure and records it in `docs/troubleshooting.md`                  |
 | `safe-rename`                | Changes a shared value after finding every place that uses it                         |
+| `discover-test-scenarios`    | Drafts a test plan from a feature, ticket or functional documents                     |
 | `review-scenarios`           | Reviews test-plan documents for completeness and automation readiness                 |
 | `autonomous-task`            | Runs a feature, test or bugfix end to end through the harness below                   |
 | `boundary-and-risk-analysis` | Picks the test technique and depth for a function, by risk                            |
 | `state-transitions`          | Derives tests from a state or workflow model                                          |
 | `test-pyramid-layers`        | Places each test on a layer and tags it                                               |
+| `automation-roi`             | Recommends what to automate and whether it pays off; waits for human sign-off         |
 | `accessibility-checks`       | Checks a screen or story for accessibility barriers                                   |
+| `acceptance-criteria`        | Writes acceptance criteria and tests for a story, and states the verdict              |
+| `security-tests`             | Plans security tests and reports findings, without exploits                           |
 | `bootstrap-repo`             | One-time: configures the boilerplate for a project, then removes what it does not use |
 | `setup-a11y`                 | Opt-in: wires axe-core with a pinned, shared WCAG rule set                            |
 | `setup-zap-passive`          | Opt-in: pins OWASP ZAP and adds a passive-alert gate                                  |
+| `add-layer`                  | Adds a testing layer the bootstrap pruned, without overwriting existing files         |
+| `update-boilerplate`         | Takes a newer boilerplate release in a bootstrapped project                           |
 
 After adding or editing a skill, run `npm run ai:skills:sync`. It generates the entry points for
 each assistant: `.claude/skills/` and `.claude/agents/` for Claude Code, `.github/prompts/` for
 Copilot, and the skill list in `AGENTS.md` for Codex. Only the assistants enabled in
 `config/project-profile.json` are generated. Never edit those generated files by hand.
+
+For Claude Code, `.claude/agents/` also holds four hand-written QA subagents (`doc-ingester`,
+`scenario-discoverer`, `scenario-reviewer`, `test-writer`); see the routing table in
+[`CLAUDE.md`](CLAUDE.md). `bootstrap-repo` lets you change their models and nicknames.
 
 For Claude Code, `.claude/settings.json` also adds two hooks: one blocks edits that break
 mechanically checkable guidelines (such as XPath selectors), the other lints and formats each
@@ -354,15 +506,16 @@ write-back.
 | Piece                                      | What it does                                                                                                                                                                                                                                      |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run verify:agent`                     | Fail-fast gates: guidelines, types, lint, format, unit tests, then only the changed specs                                                                                                                                                         |
-| `scripts/harness/failure-extractor.mjs`    | Turns a Playwright JSON report into one short summary per failed test (title, category, `file:line`, expected vs received). Feed it to the next fix attempt, not the raw report                                                                   |
-| `scripts/harness/graphify-sync.mjs`        | Lists the page objects, schemas, endpoints, data and troubleshooting notes a task changed, merges them into `.graphify/manifest.json` (skipped when `.graphify/` is missing), and runs `graphify update .` when `graphify-out/` and the CLI exist |
+| `scripts/harness/failure-extractor.ts`     | Turns a Playwright JSON report into one short summary per failed test (title, category, `file:line`, expected vs received). Feed it to the next fix attempt, not the raw report                                                                   |
+| `scripts/harness/graphify-sync.ts`         | Lists the page objects, schemas, endpoints, data and troubleshooting notes a task changed, merges them into `.graphify/manifest.json` (skipped when `.graphify/` is missing), and runs `graphify update .` when `graphify-out/` and the CLI exist |
 | PreToolUse guard (`.claude/settings.json`) | Claude Code blocks web search, web fetch and Playwright MCP navigation until the session has read or searched `.graphify/` (`.claude/scripts/enforce-graphify-first.mjs`)                                                                         |
+| PreToolUse guard (`.claude/settings.json`) | Claude Code blocks `Write` over an existing `docs/test-plans/<feature>.<layer>.md` and tells the agent to read it and use `Edit` (`.claude/scripts/prevent-layer-rewrite.mjs`)                                                                    |
 
 ```sh
 PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/report.json \
   npx playwright test <spec> --grep-invert @destructive --reporter=json
-node scripts/harness/failure-extractor.mjs test-results/report.json
-node scripts/harness/graphify-sync.mjs --markdown
+node scripts/harness/failure-extractor.ts test-results/report.json
+node scripts/harness/graphify-sync.ts --markdown
 ```
 
 The self-heal loop allows at most 5 attempts; after that the agent stops and reports instead of
@@ -372,30 +525,49 @@ committed here, and the agent falls back to `grep` and `glob` when it is missing
 ### From test plan to implementation
 
 The QA practice skills shape a plan in `docs/test-plans/`; `review-scenarios` gates it; only a
-READY plan reaches `autonomous-task`.
+READY plan that a person approved reaches `autonomous-task`. Whether a set is worth automating is a
+separate recommendation in `docs/automation-decisions/`, also approved by a person.
 
 ```mermaid
 flowchart LR
-  A[Test basis] --> B[boundary-and-risk-analysis<br/>technique and depth]
+  Z[PDF, Word, Excel] -- markitdown --> A[Story or test basis]
+  A --> Q[discover-test-scenarios<br/>entry flows and plan]
+  Q --> F
+  A --> K[acceptance-criteria<br/>criteria AC-n]
+  K --> B[boundary-and-risk-analysis<br/>technique and depth]
   B --> C[state-transitions<br/>states and transitions]
   B --> D[accessibility-checks<br/>barrier checks]
+  B --> S[security-tests<br/>security conditions]
   C --> E[test-pyramid-layers<br/>layer and tag]
   D --> E
+  S --> E
+  E --> R[automation-roi<br/>what pays off]
+  R --> M[docs/automation-decisions/*.md]
+  M --> N{human sign-off}
   E --> F[docs/test-plans/*.md]
   F --> G{review-scenarios}
-  G -- READY --> H[autonomous-task]
   G -- NEEDS ATTENTION / BLOCKED --> F
+  G -- READY --> P{human sign-off}
+  P -- Approved-By: human --> H[autonomous-task]
+  N -- Approved-By: human --> H
   H --> I[verify:agent + pom-reviewer + graphify-sync]
+  I --> J[runs:compare<br/>against a baseline]
 ```
 
 | Skill / command              | Input                     | Output                                                                     |
 | ---------------------------- | ------------------------- | -------------------------------------------------------------------------- |
+| `markitdown <file>`          | PDF, Word, Excel file     | Markdown in `FUNCTIONAL_DOCS_DIR`                                          |
+| `discover-test-scenarios`    | Feature, ticket, docs     | `docs/test-plans/<feature>.md` with reusable entry flow, already reviewed  |
+| `acceptance-criteria`        | Story or requirement      | Testable criteria `AC-n`, their tests, and the acceptance verdict          |
 | `boundary-and-risk-analysis` | Requirement, rule, field  | Risk, technique, boundary cases (on / just inside / just outside), oracles |
 | `state-transitions`          | Lifecycle or workflow     | State model, allowed and forbidden transitions, guard boundaries           |
 | `accessibility-checks`       | Screen, control or story  | Barrier checks per surface                                                 |
+| `security-tests`             | Feature with assets       | Security conditions traced to a requirement or threat, refusals expected   |
 | `test-pyramid-layers`        | Conditions from the above | Layer (`unit-tests/`, `src/models/`, `src/tests/ui/`) and tag              |
+| `automation-roi`             | Candidate sets of tests   | `docs/automation-decisions/<topic>.md`, Proposed until a person approves   |
 | `review-scenarios`           | A plan file               | Report with READY / NEEDS ATTENTION / BLOCKED and `Evidence still needed`  |
 | `autonomous-task`            | A READY plan or a request | Implemented, verified and indexed change                                   |
+| `npm run runs:compare`       | Baseline and last run     | Regressions, new failures, flaky, missing and slower tests                 |
 
 Every practice skill quotes oracles verbatim from the test basis and marks missing inputs
 `unknown`. See [docs/test-plans/example-order-checkout.md](docs/test-plans/example-order-checkout.md)

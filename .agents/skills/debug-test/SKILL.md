@@ -40,6 +40,10 @@ Identify the four parts of the output: the failing test (file, line, title), the
 assertion with expected vs received values, the call stack, and the highlighted source snippet.
 Most failures can be diagnosed here.
 
+When several tests fail at once, or a run is red after a change, run `npm run runs:compare`
+against a trusted baseline first: it separates regressions from tests that were already failing,
+newly flaky, skipped or missing.
+
 ### 2. Classify the failure
 
 | Symptom                                                  | Likely cause                                                        | Where to look                                                                              |

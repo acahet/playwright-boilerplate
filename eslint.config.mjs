@@ -44,6 +44,26 @@ export default defineConfig(
     },
   },
   {
+    files: ['scripts/**/*.ts', 'unit-tests/**/*.ts'],
+    languageOptions: {
+      parserOptions: { projectService: false, project: './tsconfig.tooling.json' },
+    },
+  },
+  {
+    files: ['unit-tests/**/*.ts'],
+    // The Node test runner owns the lifecycle of registered tests.
+    rules: {
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        {
+          allowForKnownSafeCalls: [
+            { from: 'package', package: '@types/node', name: ['describe', 'it', 'test'] },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Expressions and typed function expressions (fixtures, test callbacks) stay un-annotated.
     files: ['src/**/*.ts', 'lib/**/*.ts'],
     rules: {

@@ -1,4 +1,5 @@
 {
   "aiAgents": "all",
-  "boilerplateVersion": "1.1.0"
+  "boilerplateVersion": "1.4.0",
+  "boilerplateRepo": "https://github.com/acahet/playwright-boilerplate.git"
 }
