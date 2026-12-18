@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.5.0...playwright-boilerplate-v1.5.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **agents:** load QA skills consistently and enforce test plan requirements ([#62](https://github.com/acahet/playwright-boilerplate/issues/62)) ([c29e21a](https://github.com/acahet/playwright-boilerplate/commit/c29e21a24f6a967ec75b6e3dd7ec6dbc93a0103c))
+
 ## [1.5.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.4.1...playwright-boilerplate-v1.5.0) (2026-12-18)
 
 
