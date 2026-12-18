@@ -47,6 +47,13 @@ import {
   serializeAgents,
   writeProfile,
 } from '#scripts/ai-agents.ts';
+import {
+  AGENTS_DIR as CLAUDE_AGENTS_DIR,
+  REFERENCE_PLAN,
+  dropSkillFromAgent,
+} from '#scripts/harness/agent-skills.ts';
+
+export { dropSkillFromAgent };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -55,13 +62,18 @@ export const SETUP_SKILLS = ['bootstrap-repo', 'setup-a11y', 'setup-zap-passive'
 // Tests of the bootstrap itself: they need the full boilerplate, so they fail once a project is pruned.
 export const BOOTSTRAP_TESTS = ['unit-tests/harness/cleanup-bootstrap.test.ts'];
 
-// Survive every cleanup so a lean project can grow new layers and take newer releases later.
+// Survive every cleanup, and the removal of any folder above them: a lean project can grow new
+// layers and take newer releases later, and the QA subagents stop when the reference plan is gone.
 export const PROTECTED_PATHS = [
   'scripts/harness/add-layer.mjs',
   '.agents/skills/add-layer',
   'scripts/harness/update-boilerplate.ts',
   '.agents/skills/update-boilerplate',
+  REFERENCE_PLAN,
 ];
+
+const isProtected = (rel: string) =>
+  PROTECTED_PATHS.some((kept) => kept === rel || kept.startsWith(`${rel}/`));
 
 export const BOILERPLATE_REPO = 'https://github.com/acahet/playwright-boilerplate.git';
 
@@ -366,7 +378,9 @@ export function runCleanup({
   };
   const abs = (rel: string) => path.join(root, rel);
   const remove = (rel: string) => {
-    if (PROTECTED_PATHS.includes(rel)) return;
+    if (isProtected(rel)) return;
+    const skill = /^\.agents\/skills\/([a-z0-9-]+)$/.exec(rel)?.[1];
+    if (skill) dropSkillFromAgents(skill);
     if (!fs.existsSync(abs(rel))) return;
     if (!options.dryRun) fs.rmSync(abs(rel), { recursive: true, force: true });
     note(`removed ${rel}`);
@@ -379,6 +393,14 @@ export function runCleanup({
     if (!options.dryRun) fs.writeFileSync(abs(rel), after);
     note(`updated ${rel}`);
   };
+  // A subagent stops when a file in its read-first list is missing, so a deleted skill leaves the
+  // `skills:` frontmatter and the read-first list of every subagent with it.
+  function dropSkillFromAgents(skill: string) {
+    if (!fs.existsSync(abs(CLAUDE_AGENTS_DIR))) return;
+    for (const file of fs.readdirSync(abs(CLAUDE_AGENTS_DIR)).filter((f) => f.endsWith('.md'))) {
+      edit(`${CLAUDE_AGENTS_DIR}/${file}`, (source) => dropSkillFromAgent(source, skill));
+    }
+  }
 
   const profile = readProfile(root);
   const agents = options.agents ?? parseAgents(profile.aiAgents);

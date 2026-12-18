@@ -12,7 +12,8 @@
 //
 // It applies the boilerplate's own changes between the two release tags with a three-way merge, so
 // project edits are kept and real clashes become conflict markers. A file or folder the project
-// removed (a pruned layer or assistant) stays removed, and so do new files inside it. Generated
+// removed (a pruned layer or assistant) stays removed, and so do new files inside it, except the
+// PROTECTED files, which are restored whole from the target release. Generated
 // skill entry points are rebuilt by `npm run ai:skills:sync` instead of patched. The package
 // version and the boilerplate's changelog are the project's own and are never touched.
 //
@@ -42,6 +43,14 @@ export const EXCLUDED = [
   '.claude/skills/',
   '.github/prompts/',
 ];
+
+/**
+ * Files the project must keep. One the project removed is restored whole from the target release
+ * instead of staying removed: the QA subagents stop when the reference plan is missing. Kept in
+ * step with REFERENCE_PLAN in agent-skills.ts by unit-tests/agents/agent-skills.test.ts (this file
+ * stays self-contained, so it cannot import it).
+ */
+export const PROTECTED = ['docs/test-plans/example-order-checkout.md'];
 
 export interface UpdateArgs {
   to?: string;
@@ -167,15 +176,20 @@ export interface Plan {
   apply: FilePatch[];
   skipped: string[];
   excluded: string[];
+  /** Protected files the project lacks; written whole from the target release. */
+  restore: string[];
 }
 
 export function planUpdate(
   diff: string,
   fromPaths: Set<string>,
-  existsInProject: (rel: string) => boolean
+  existsInProject: (rel: string) => boolean,
+  toPaths = new Set<string>()
 ): Plan {
-  const plan: Plan = { apply: [], skipped: [], excluded: [] };
+  const restore = PROTECTED.filter((file) => toPaths.has(file) && !existsInProject(file));
+  const plan: Plan = { apply: [], skipped: [], excluded: [], restore };
   for (const patch of splitPatch(diff)) {
+    if (restore.includes(patch.path)) continue;
     if (isExcluded(patch.path)) plan.excluded.push(patch.path);
     // A rename is judged by its old path: a file the project removed stays removed under its new name.
     else if (removedByProject(patch.source, fromPaths, existsInProject))
@@ -242,6 +256,7 @@ export interface UpdateResult {
   applied: string[];
   skipped: string[];
   excluded: string[];
+  restored: string[];
   conflicts: string[];
   upToDate: boolean;
 }
@@ -274,7 +289,16 @@ export function updateBoilerplate(
   if (!to) throw new Error(`No ${TAG_PREFIX}* tag found at ${source}: pass --to <version>`);
   if (!isNewer(to, from)) {
     log(`Already on ${from}; nothing newer than ${to}.`);
-    return { from, to, applied: [], skipped: [], excluded: [], conflicts: [], upToDate: true };
+    return {
+      from,
+      to,
+      applied: [],
+      skipped: [],
+      excluded: [],
+      restored: [],
+      conflicts: [],
+      upToDate: true,
+    };
   }
   if (!args.dryRun && git(['status', '--porcelain'], root).stdout.trim()) {
     throw new Error('The project has uncommitted changes: commit or stash them first');
@@ -301,10 +325,13 @@ export function updateBoilerplate(
   const fromPaths = treePaths(
     gitOk(['ls-tree', '-r', '--name-only', fromRef], root, 'Could not list the old release')
   );
-  const plan = planUpdate(diff, fromPaths, (rel) => fs.existsSync(path.join(root, rel)));
+  const toPaths = treePaths(
+    gitOk(['ls-tree', '-r', '--name-only', toRef], root, 'Could not list the new release')
+  );
+  const plan = planUpdate(diff, fromPaths, (rel) => fs.existsSync(path.join(root, rel)), toPaths);
 
   log(
-    `Boilerplate ${from} -> ${to}: ${plan.apply.length} files to apply, ${plan.skipped.length} removed by this project, ${plan.excluded.length} excluded.`
+    `Boilerplate ${from} -> ${to}: ${plan.apply.length} files to apply, ${plan.skipped.length} removed by this project, ${plan.excluded.length} excluded, ${plan.restore.length} protected to restore.`
   );
   const result: UpdateResult = {
     from,
@@ -312,12 +339,14 @@ export function updateBoilerplate(
     applied: plan.apply.map((patch) => patch.path),
     skipped: plan.skipped,
     excluded: plan.excluded,
+    restored: plan.restore,
     conflicts: [],
     upToDate: false,
   };
   if (args.dryRun) {
     for (const file of result.applied) log(`  apply   ${file}`);
     for (const file of result.skipped) log(`  skip    ${file} (removed by this project)`);
+    for (const file of result.restored) log(`  restore ${file} (protected)`);
     return result;
   }
 
@@ -336,6 +365,13 @@ export function updateBoilerplate(
     if (applied.status !== 0 && result.conflicts.length === 0) {
       throw new Error(`git apply failed: ${applied.stderr.trim()}`);
     }
+  }
+
+  for (const file of plan.restore) {
+    const content = gitOk(['show', `${toRef}:${file}`], root, `Could not read ${file} at ${to}`);
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), content);
+    log(`  restore ${file} (protected)`);
   }
 
   // The package version is the project's own, not the boilerplate's.
@@ -358,7 +394,8 @@ function main() {
   const root = process.cwd();
   const args = parseUpdateArgs(process.argv.slice(2));
   const result = updateBoilerplate(root, args);
-  if (args.dryRun || result.upToDate || result.applied.length === 0) return;
+  if (args.dryRun || result.upToDate) return;
+  if (result.applied.length === 0 && result.restored.length === 0) return;
   if (result.skipped.length > 0) {
     console.log(
       `Kept removed: ${result.skipped.length} files of layers or assistants this project pruned.`

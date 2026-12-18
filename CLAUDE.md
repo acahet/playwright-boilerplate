@@ -3,7 +3,7 @@
 Follow [`AGENTS.md`](AGENTS.md). It points to `docs/ai/repository-guidelines.md`, the shared source
 of truth for this repository, and lists the reusable skills in `.agents/skills/`.
 
-Skills are available here as `/<name>` through generated stubs in `.claude/skills/`; the
+Skills are available here as `/<name>` through generated copies of the canonical skills in `.claude/skills/`; the
 `pom-reviewer` skill is also available as a subagent in `.claude/agents/`, next to the hand-written QA subagents below.
 Never edit those generated files — edit the canonical `.agents/skills/<name>/SKILL.md` and run
 `npm run ai:skills:sync`.
@@ -15,6 +15,24 @@ Keep Claude-only configuration (hooks, permissions, settings) in `.claude/`.
 Four task-specific subagents in `.claude/agents/` split the QA workflow. `name:` is the kebab-case
 identifier used to invoke them; the nickname lives in `description:`. `bootstrap-repo` lets an
 adopter change both the models and the nicknames.
+
+Every subagent loads its skills in three ways, and `unit-tests/agents/agent-skills.test.ts` checks all three:
+
+- **Preload.** The `skills:` frontmatter lists exactly the skills the body names, and Claude Code injects
+  each one's generated `.claude/skills/<name>/SKILL.md` (the full canonical body) at startup.
+- **Read first.** The first action is to read those `SKILL.md` files and `docs/ai/repository-guidelines.md`
+  (plus the reference plan `docs/test-plans/example-order-checkout.md` for the two plan subagents). If a
+  read fails or is cut short, the subagent stops and names the file. It never improvises and copies no
+  plan layout but the reference plan's, which `setup:cleanup` and `boilerplate:update` protect.
+- **Proof.** Every plan, review and report ends with `Skills applied: <comma-separated skill names>`.
+  `scenario-reviewer` gives the verdict NEEDS REVISION to a plan that lacks this line, or whose sections
+  or Scenario Matrix columns differ from Step C of `discover-test-scenarios`.
+
+Every subagent preloads at least one skill: `doc-ingester` uses `ingest-functional-docs`, and
+`test-writer` uses `autonomous-task`, `create-page-object`, `debug-test` and `pom-reviewer`. When you add
+a skill to a subagent, add it to both `skills:` and the read-first list. `npm run setup:cleanup`
+removes a pruned layer's skill from both lists, and `npm run layer:add` puts it back where the
+boilerplate has it.
 
 | Nickname     | Subagent (`name:`)    | Model    | Tools                               | Role                                                                    |
 | ------------ | --------------------- | -------- | ----------------------------------- | ----------------------------------------------------------------------- |

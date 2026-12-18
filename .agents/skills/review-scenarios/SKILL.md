@@ -18,7 +18,33 @@ Before approving any `docs/test-plans/*.md` for `autonomous-task`, read and appl
 
 A plan with a gap in any of these is not READY.
 
-The reference format for a finished plan is `docs/test-plans/example-order-checkout.md`.
+## Plan structure gate (check this first)
+
+The plan format is Step C of `discover-test-scenarios`, restated below. The reference plan,
+`docs/test-plans/example-order-checkout.md`, is that format filled in. It is protected:
+`setup:cleanup` never removes it and `boilerplate:update` restores it, so if it is missing, stop and
+report that instead of reviewing. Never use any other file in `docs/test-plans/` as a template.
+
+1. After the `#` title and header lines such as `Approved-By:`, the plan's `##` headings are exactly
+   these five, in this order (put any other content, such as "Human review required", in a `###`
+   subsection inside one of them):
+   1. `## Scope and evidence`
+   2. `## Reusable Entry Flow`
+   3. `## Test data`
+   4. `## Scenario Matrix`
+   5. `## Open points`
+2. The Scenario Matrix header is exactly:
+
+   | ID  | Scenario | Tags | Preconditions | Action | Observable assertion | Evidence or assumption | Automation status |
+   | --- | -------- | ---- | ------------- | ------ | -------------------- | ---------------------- | ----------------- |
+
+3. The plan's last line is `Skills applied: <comma-separated skill names>` and names
+   `discover-test-scenarios`. A `Skipped: <layers> (out of scope)` line, when present, comes just
+   before it.
+
+A plan that breaks any of these gets the verdict **NEEDS REVISION**, whatever else it gets right. List
+each breach under "Issues found" with the Test ID `PLAN`, then run the per-test checks below
+anyway, so the author can fix everything in one pass.
 
 ## Oracle rules (anti-hallucination)
 
@@ -47,7 +73,8 @@ Use this mode when the user says tests already exist for a layer (for example "a
    | --------------------------------- | ------------------ | -------------------- | --------------------- |
    | `Covered` / `Missing` / `Drifted` |                    |                      |                       |
 
-   Quote the requirement and name the file. `Covered` rows may be summarised as a count.
+   Quote the requirement and name the file. `Covered` rows may be summarised as a count. End the
+   output with the `Skills applied:` line, as in the full report.
 
 4. **Pause for human approval.** Only after the human approves does the Automator (`test-writer`) apply the `Missing` and `Drifted` rows, using `Edit` for targeted changes, never `Write` over an existing file.
 
@@ -112,12 +139,17 @@ List every unstated result, `unknown` input, or oracle you could not quote, with
 
 ### Verdict
 
-READY / NEEDS ATTENTION / BLOCKED
+READY / NEEDS ATTENTION / BLOCKED / NEEDS REVISION
 
 Only a READY verdict lets `autonomous-task` implement the plan.
 
 Skipped: <out-of-scope layers> (out of scope)
+Skills applied: <comma-separated skill names>
 ```
+
+NEEDS REVISION means the plan breaks the structure gate and goes back to `discover-test-scenarios`
+to be redrafted. End every review, including a Delta Table, with the `Skills applied:` line, naming
+`review-scenarios` and each practice skill you applied.
 
 ## Checkpoint 1 — human sign-off (plan and oracles)
 

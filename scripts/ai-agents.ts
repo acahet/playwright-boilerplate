@@ -24,9 +24,10 @@ export type Agent = (typeof ALL_AGENTS)[number];
 export const PROFILE_FILE = 'config/project-profile.json';
 
 // Hand-written and generated files owned by each assistant. Codex reads .agents/skills natively
-// and AGENTS.md, so it owns nothing of its own. The hook unit tests import .claude/scripts.
+// and AGENTS.md, so it owns nothing of its own. The hook unit tests import .claude/scripts, and the
+// agent unit tests read .claude/agents.
 export const AGENT_PATHS = {
-  claude: ['.claude', 'CLAUDE.md', 'unit-tests/hooks'],
+  claude: ['.claude', 'CLAUDE.md', 'unit-tests/hooks', 'unit-tests/agents'],
   copilot: ['.github/prompts', '.github/copilot-instructions.md'],
   codex: [],
 };

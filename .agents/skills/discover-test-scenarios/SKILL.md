@@ -58,7 +58,10 @@ state (`400` / `404` / `500`) to a Zod schema in `src/models/`. Plan contract ch
 
 Derive a kebab-case slug from the feature. Create `docs/test-plans/` if needed and write
 `docs/test-plans/<feature-slug>.md`. Preserve existing decisions and stable IDs when updating
-a matching plan. Include these sections in order.
+a matching plan. Include these sections in order, as `##` headings with exactly these names; put
+any other content in a `###` subsection inside one of them. This step is the plan format, and the
+protected reference plan `docs/test-plans/example-order-checkout.md` shows it filled in: never copy
+the structure of any other file in `docs/test-plans/`.
 
 1. **Scope and evidence** — Map acceptance criteria to sources. Identify unavailable sources.
    Mark each unverified claim as an assumption, especially UI behavior without frontend evidence
@@ -78,6 +81,11 @@ a matching plan. Include these sections in order.
    cases from planned automation and indicate readiness. Defer cases lacking a reliable assertion.
 
 5. **Open points** — Link each unresolved question to affected IDs and a workaround or deferral.
+
+End the plan with one line, `Skills applied: <comma-separated skill names>`, naming
+`discover-test-scenarios` and each practice skill you applied. A `Skipped: <layers> (out of scope)`
+line, when present, comes just before it. `review-scenarios` gives a plan without these sections,
+this matrix header or this last line the verdict NEEDS REVISION.
 
 Read `../review-scenarios/SKILL.md` relative to this skill and apply it to the saved plan alone.
 Check every case, including merge coherence, data availability and automation feasibility.
