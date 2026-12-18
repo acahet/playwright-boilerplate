@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.4.1...playwright-boilerplate-v1.5.0) (2026-12-18)
+
+
+### Features
+
+* add docs:ingest for functional specs ([#51](https://github.com/acahet/playwright-boilerplate/issues/51)) ([cf6a039](https://github.com/acahet/playwright-boilerplate/commit/cf6a039ac190519a2ba22d78a2b07fee27fbf1c9))
+* **release:** tag and publish the GitHub release automatically when a Release PR is merged ([#56](https://github.com/acahet/playwright-boilerplate/issues/56)) ([cf6a039](https://github.com/acahet/playwright-boilerplate/commit/cf6a039ac190519a2ba22d78a2b07fee27fbf1c9))
+
+
+### Documentation
+
+* **readme:** add How to use it recipes, from a document to tests and reviewing existing tests ([#48](https://github.com/acahet/playwright-boilerplate/issues/48)) ([cf6a039](https://github.com/acahet/playwright-boilerplate/commit/cf6a039ac190519a2ba22d78a2b07fee27fbf1c9))
+
 ## [1.4.1](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.4.0...playwright-boilerplate-v1.4.1) (2026-12-17)
 
 
