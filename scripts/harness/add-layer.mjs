@@ -15,12 +15,15 @@
 //
 // Only copies files that do not exist yet, so src/, tests and a customised playwright.config.ts are
 // never overwritten. Shared wiring (fixtures, projects, CI) is left to the layer's setup skill.
+// One exception: a restored skill goes back into the `skills:` and read-first lists of every
+// subagent in .claude/agents/ whose boilerplate copy preloads it, since setup:cleanup took it out.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROFILE_FILE, readProfile, writeProfile } from '../ai-agents.ts';
+import { AGENTS_DIR, addSkillToAgent } from './agent-skills.ts';
 import { LAYER_CATALOG, parseLayers } from './cleanup-bootstrap.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -278,7 +281,14 @@ export function addLayers({ root = ROOT, sourceDir, layers, dryRun = false, log 
   implied.forEach((name) => log(`Adding "${name}" too: the requested layers need it`));
   present.forEach((name) => log(`Layer "${name}" is already active, skipping`));
 
-  const result = { added: add, copied: [], skipped: [], missing: [], packageChanges: [] };
+  const result = {
+    added: add,
+    copied: [],
+    skipped: [],
+    missing: [],
+    packageChanges: [],
+    agents: [],
+  };
   if (add.length === 0) return result;
 
   for (const layer of add) {
@@ -306,6 +316,9 @@ export function addLayers({ root = ROOT, sourceDir, layers, dryRun = false, log 
   result.skipped.forEach((file) => log(`${prefix}kept existing ${file}`));
   result.missing.forEach((rel) => log(`not in the boilerplate source: ${rel}`));
 
+  result.agents = restoreAgentSkills({ root, sourceDir, layers: add, dryRun });
+  result.agents.forEach((change) => log(`${prefix}updated ${change}`));
+
   const packageFile = path.join(root, 'package.json');
   const sourcePackage = path.join(sourceDir, 'package.json');
   if (fs.existsSync(packageFile) && fs.existsSync(sourcePackage)) {
@@ -326,6 +339,41 @@ export function addLayers({ root = ROOT, sourceDir, layers, dryRun = false, log 
     log(`updated ${PROFILE_FILE}`);
   }
   return result;
+}
+
+/**
+ * Puts the skills of the added layers back into the project's subagents, wherever the boilerplate's
+ * copy of the same subagent preloads them.
+ * @returns {string[]} One "<agent file> (preloads <skill>)" entry per change.
+ */
+export function restoreAgentSkills({ root, sourceDir, layers, dryRun = false }) {
+  const skills = new Set(
+    layers
+      .flatMap((layer) => LAYER_FILES[layer])
+      .map((rel) => /^\.agents\/skills\/([a-z0-9-]+)$/.exec(rel)?.[1])
+      .filter((skill) => skill && fs.existsSync(path.join(sourceDir, '.agents/skills', skill)))
+  );
+  const agentsDir = path.join(root, AGENTS_DIR);
+  if (skills.size === 0 || !fs.existsSync(agentsDir)) return [];
+  const changes = [];
+  for (const name of fs
+    .readdirSync(agentsDir)
+    .filter((file) => file.endsWith('.md'))
+    .sort()) {
+    const reference = path.join(sourceDir, AGENTS_DIR, name);
+    if (!fs.existsSync(reference)) continue;
+    const referenceText = fs.readFileSync(reference, 'utf8');
+    const file = path.join(agentsDir, name);
+    const before = fs.readFileSync(file, 'utf8');
+    let after = before;
+    for (const skill of skills) {
+      const next = addSkillToAgent(after, referenceText, skill);
+      if (next !== after) changes.push(`${AGENTS_DIR}/${name} (preloads ${skill})`);
+      after = next;
+    }
+    if (after !== before && !dryRun) fs.writeFileSync(file, after);
+  }
+  return changes;
 }
 
 function listFiles(dir, rel) {

@@ -25,9 +25,10 @@ A plan with a gap in any of these is not READY.
 
 ## Plan structure gate (check this first)
 
-The plan format is defined only by Step C of `discover-test-scenarios`, restated below. Never use
-another file in `docs/test-plans/` as a template, and do not depend on any example plan being
-present: a project may have deleted it, and its layout is not the plan format.
+The plan format is Step C of `discover-test-scenarios`, restated below. The reference plan,
+`docs/test-plans/example-order-checkout.md`, is that format filled in. It is protected:
+`setup:cleanup` never removes it and `boilerplate:update` restores it, so if it is missing, stop and
+report that instead of reviewing. Never use any other file in `docs/test-plans/` as a template.
 
 1. After the `#` title and header lines such as `Approved-By:`, the plan's `##` headings are exactly
    these five, in this order (put any other content, such as "Human review required", in a `###`

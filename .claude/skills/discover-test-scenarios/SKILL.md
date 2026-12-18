@@ -64,8 +64,9 @@ state (`400` / `404` / `500`) to a Zod schema in `src/models/`. Plan contract ch
 Derive a kebab-case slug from the feature. Create `docs/test-plans/` if needed and write
 `docs/test-plans/<feature-slug>.md`. Preserve existing decisions and stable IDs when updating
 a matching plan. Include these sections in order, as `##` headings with exactly these names; put
-any other content in a `###` subsection inside one of them. This step is the only plan format:
-never copy the structure of another file in `docs/test-plans/`.
+any other content in a `###` subsection inside one of them. This step is the plan format, and the
+protected reference plan `docs/test-plans/example-order-checkout.md` shows it filled in: never copy
+the structure of any other file in `docs/test-plans/`.
 
 1. **Scope and evidence** — Map acceptance criteria to sources. Identify unavailable sources.
    Mark each unverified claim as an assumption, especially UI behavior without frontend evidence

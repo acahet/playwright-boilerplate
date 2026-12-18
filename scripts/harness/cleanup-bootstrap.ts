@@ -47,40 +47,33 @@ import {
   serializeAgents,
   writeProfile,
 } from '#scripts/ai-agents.ts';
+import {
+  AGENTS_DIR as CLAUDE_AGENTS_DIR,
+  REFERENCE_PLAN,
+  dropSkillFromAgent,
+} from '#scripts/harness/agent-skills.ts';
+
+export { dropSkillFromAgent };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 export const SETUP_SKILLS = ['bootstrap-repo', 'setup-a11y', 'setup-zap-passive'];
 
-const CLAUDE_AGENTS_DIR = '.claude/agents';
-
-/**
- * Removes one skill from a subagent file: its `  - <skill>` item in the `skills:` frontmatter (and
- * the `skills:` key once the list is empty) and its `` - `.agents/skills/<skill>/SKILL.md` `` line
- * in the read-first list. Everything else is left untouched.
- */
-export function dropSkillFromAgent(source: string, skill: string) {
-  const header = /^---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(source)?.[0];
-  if (!header) return source;
-  const frontmatter = header
-    .replace(new RegExp(String.raw`^[ \t]+- ${skill}[ \t]*\r?\n`, 'm'), '')
-    .replace(/^skills:[ \t]*\r?\n(?![ \t]+- )/m, '');
-  const body = source
-    .slice(header.length)
-    .replace(new RegExp(String.raw`^- \`\.agents/skills/${skill}/SKILL\.md\`[ \t]*\r?\n`, 'm'), '');
-  return frontmatter + body;
-}
-
 // Tests of the bootstrap itself: they need the full boilerplate, so they fail once a project is pruned.
 export const BOOTSTRAP_TESTS = ['unit-tests/harness/cleanup-bootstrap.test.ts'];
 
-// Survive every cleanup so a lean project can grow new layers and take newer releases later.
+// Survive every cleanup, and the removal of any folder above them: a lean project can grow new
+// layers and take newer releases later, and the QA subagents stop when the reference plan is gone.
 export const PROTECTED_PATHS = [
   'scripts/harness/add-layer.mjs',
   '.agents/skills/add-layer',
   'scripts/harness/update-boilerplate.ts',
   '.agents/skills/update-boilerplate',
+  REFERENCE_PLAN,
 ];
+
+const isProtected = (rel: string) =>
+  PROTECTED_PATHS.some((kept) => kept === rel || kept.startsWith(`${rel}/`));
 
 export const BOILERPLATE_REPO = 'https://github.com/acahet/playwright-boilerplate.git';
 
@@ -385,7 +378,7 @@ export function runCleanup({
   };
   const abs = (rel: string) => path.join(root, rel);
   const remove = (rel: string) => {
-    if (PROTECTED_PATHS.includes(rel)) return;
+    if (isProtected(rel)) return;
     const skill = /^\.agents\/skills\/([a-z0-9-]+)$/.exec(rel)?.[1];
     if (skill) dropSkillFromAgents(skill);
     if (!fs.existsSync(abs(rel))) return;
