@@ -39,7 +39,9 @@ Per aprire o aggiornare la pull request di rilascio, seleziona **Actions → Rel
 su `main`. Per il primo rilascio, `bootstrap-sha` indica il commit che ha fissato la versione 1.0.0.
 Le modifiche incompatibili precedenti non incidono sul calcolo della nuova versione.
 Prettier lascia invariato il file `CHANGELOG.md` generato da release-please nella radice del progetto.
-Dopo il merge, esegui di nuovo **Release** su `main` per creare il tag e pubblicare il rilascio su GitHub.
+Il merge della pull request di rilascio aggiorna `.release-please-manifest.json` su `main` e avvia
+**Release**, che crea il tag e pubblica automaticamente il rilascio su GitHub. Solo le esecuzioni
+manuali possono aprire o aggiornare una pull request di rilascio.
 
 ## Requisiti
 
@@ -53,3 +55,43 @@ npm ci
 npx playwright install --with-deps
 npm test
 ```
+
+## Come si usa
+
+Avvia una skill con `/<skill>` in Claude Code o Copilot, oppure `$<skill>` in Codex. Puoi anche
+descrivere il compito a parole: l'assistente sceglie la skill. Le ricette complete sono nel
+[README in inglese](README.md#how-to-use-it).
+
+| Hai…                                           | Ricetta                                                                                             |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Una specifica in PDF, Word, Excel o PowerPoint | `markitdown` → `/discover-test-scenarios` → `/review-scenarios` → approvazione → `/autonomous-task` |
+| Un ticket o una user story                     | `/acceptance-criteria` → poi come sopra da `/discover-test-scenarios`                               |
+| Test esistenti da revisionare                  | `/pom-reviewer`, `/refactor-spec`, `/review-branch <branch>`, `/investigate-pr <numero>`            |
+| Un piano di test scritto da altri              | `/review-scenarios docs/test-plans/<piano>.md`                                                      |
+| Un test che fallisce o è instabile             | `/debug-test <spec>` → `/log-test-error`; `npm run runs:compare`                                    |
+| Il dubbio se automatizzare                     | `/automation-roi` → `docs/automation-decisions/<tema>.md` → approvazione                            |
+| Una schermata da verificare                    | `/accessibility-checks`, `/security-tests`                                                          |
+| Un progetto da aggiornare o estendere          | `npm run boilerplate:update`, `/add-layer`                                                          |
+
+### Da un documento ai test
+
+1. Converti il documento in Markdown (una volta: `uv tool install "markitdown[all]"`):
+
+   ```sh
+   mkdir -p ../functional-docs
+   markitdown specifica.pdf > ../functional-docs/specifica.md
+   markitdown regole.docx   > ../functional-docs/regole.md
+   markitdown prezzi.xlsx   > ../functional-docs/prezzi.md   # ogni foglio diventa una tabella
+   ```
+
+   Controlla il risultato: un PDF scansionato non contiene testo e va prima passato all'OCR.
+
+2. Aggiungi `FUNCTIONAL_DOCS_DIR=../functional-docs` al file `.env`.
+3. Esegui `/discover-test-scenarios` indicando la funzionalità: scrive `docs/test-plans/<funzionalità>.md`.
+4. Facoltativo: approfondisci con `/boundary-and-risk-analysis`, `/state-transitions`,
+   `/accessibility-checks`, `/security-tests` e `/test-pyramid-layers`.
+5. Esegui `/review-scenarios` finché il verdetto è READY, poi aggiungi tu `Approved-By: human`.
+6. Esegui `/autonomous-task docs/test-plans/<funzionalità>.md`.
+7. Confronta le esecuzioni con `npm run runs:baseline` prima e `npm run runs:compare` dopo.
+
+Nessuna risposta non vale come approvazione.
