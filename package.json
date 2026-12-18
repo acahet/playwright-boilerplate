@@ -1,6 +1,6 @@
 {
   "name": "playwright-boilerplate",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "license": "MIT",
   "description": "Reusable Playwright template with typed configuration, composed fixtures and page objects.",

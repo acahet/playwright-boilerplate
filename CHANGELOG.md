@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.4.0...playwright-boilerplate-v1.4.1) (2026-12-17)
+
+
+### Maintenance
+
+* merge develop into main ([#54](https://github.com/acahet/playwright-boilerplate/issues/54)) ([6a2fea3](https://github.com/acahet/playwright-boilerplate/commit/6a2fea3b198c31a987f4cc5a65d1e8597a4d2214))
+
 ## [1.4.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.3.0...playwright-boilerplate-v1.4.0) (2026-12-17)
 
 
