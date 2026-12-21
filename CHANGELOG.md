@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.5.1...playwright-boilerplate-v1.6.0) (2026-12-21)
+
+
+### Features
+
+* audit test drift and verify UI selectors before automation ([#64](https://github.com/acahet/playwright-boilerplate/issues/64)) ([8e37516](https://github.com/acahet/playwright-boilerplate/commit/8e3751677e657645cb8501b3882a16f7d9845a52))
+* preview boilerplate updates and skip empty merges ([#65](https://github.com/acahet/playwright-boilerplate/issues/65)) ([8790f60](https://github.com/acahet/playwright-boilerplate/commit/8790f60b34f2a88b491139e2bc4b346144f900bc))
+
 ## [1.5.1](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.5.0...playwright-boilerplate-v1.5.1) (2026-12-18)
 
 
