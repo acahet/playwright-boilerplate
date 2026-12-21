@@ -115,6 +115,17 @@ listed.
 7. **Naming consistency** — Check that test IDs follow the plan's own naming convention and that
    test names describe the scenario clearly.
 
+## 5-Vector Drift Checklist
+
+Audit in-scope plans and existing code wherever evidence is available. Report each finding by
+vector and test ID under **Issues found**, or as a **Drifted** row in an existing-test audit.
+
+- **Selector** — Flag raw locators in specs, brittle CSS, XPath and selectors unverified against the live UI or frontend source.
+- **Data** — Flag hardcoded credentials or PII and stale mock payloads that violate the current Zod contract.
+- **Import** — Flag specs importing `test` or `expect` from `@playwright/test` instead of `@fixtures/base`, circular helper imports and unused helpers.
+- **Assertion** — Flag `toBeVisible()` or `200 OK` alone when the check could pass while the linked `BR-xx` rule fails. Identify the observable result that proves the rule.
+- **Structure** — Flag logic inside specs and step sequences repeated more than three times that belong in a page object or helper.
+
 ## Output format
 
 For each plan file, produce a structured report:
