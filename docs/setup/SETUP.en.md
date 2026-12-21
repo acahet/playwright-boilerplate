@@ -282,11 +282,14 @@ patched, and `package.json` keeps your own version.
 
 ```sh
 git status --short && git checkout -b chore/boilerplate-update
-npm run boilerplate:update -- --dry-run
+npm run boilerplate:update -- --check
 ```
 
-Expected: `Boilerplate <from> -> <to>`, then one `apply` line per file and one `skip` line per
-file your project removed. Add `--to <version>` for a release other than the newest, and
+The check lists **Added**, **Updated** and **Skipped** paths without writing to the project.
+Updated includes deletions and the old paths of renames. Use `--dry-run` for the original
+line-by-line preview. If no eligible changes remain, both previews and the real update print
+`Already up to date — no changes required.` and leave the recorded version unchanged.
+Add `--to <version>` for a release other than the newest, and
 `--source <path-or-url>` to read a local clone (default: `BOILERPLATE_SOURCE`, then
 `boilerplateRepo`).
 
