@@ -8,7 +8,8 @@
 //   --from <version>  Release the project is on (default: boilerplateVersion in config/project-profile.json).
 //   --source <value>  Git URL or local clone of the boilerplate. Defaults to BOILERPLATE_SOURCE
 //                     (environment, then .env), then boilerplateSource / boilerplateRepo in the profile.
-//   --dry-run         Print the files that would be applied and skipped, change nothing.
+//   --check           Group pending paths by Added, Updated and Skipped without changing the project.
+//   --dry-run         Preview the same plan in the original line-by-line format.
 //
 // It applies the boilerplate's own changes between the two release tags with a three-way merge, so
 // project edits are kept and real clashes become conflict markers. A file or folder the project
@@ -27,10 +28,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 export const PROFILE_FILE = 'config/project-profile.json';
 export const TAG_PREFIX = 'playwright-boilerplate-v';
 const REF_NAMESPACE = 'refs/boilerplate';
+const CURRENT = 'Already up to date — no changes required.';
 
 /**
  * Paths never patched: the boilerplate's release history, the project's own profile (the update
@@ -57,6 +60,7 @@ export interface UpdateArgs {
   from?: string;
   source?: string;
   dryRun: boolean;
+  check?: boolean;
 }
 
 export function parseUpdateArgs(argv: string[]): UpdateArgs {
@@ -74,8 +78,10 @@ export function parseUpdateArgs(argv: string[]): UpdateArgs {
     if (name === '--to') args.to = value().replace(/^v/, '');
     else if (name === '--from') args.from = value().replace(/^v/, '');
     else if (name === '--source') args.source = value();
-    else if (arg === '--dry-run') args.dryRun = true;
-    else
+    else if (arg === '--check' || arg === '--dry-run') {
+      args.dryRun = true;
+      if (arg === '--check') args.check = true;
+    } else
       throw new Error(
         `Unknown option "${arg}". See the header of scripts/harness/update-boilerplate.ts`
       );
@@ -200,8 +206,20 @@ export function planUpdate(
 }
 
 function git(args: string[], cwd: string, input?: string) {
+  // A caller such as a Git hook can otherwise redirect scratch writes into the project.
+  const env = { ...process.env };
+  for (const key of [
+    'GIT_DIR',
+    'GIT_COMMON_DIR',
+    'GIT_WORK_TREE',
+    'GIT_INDEX_FILE',
+    'GIT_OBJECT_DIRECTORY',
+  ]) {
+    delete env[key];
+  }
   const result = spawnSync('git', args, {
     cwd,
+    env,
     encoding: 'utf8',
     input,
     maxBuffer: 256 * 1024 * 1024,
@@ -261,6 +279,91 @@ export interface UpdateResult {
   upToDate: boolean;
 }
 
+// Mirror bootstrap pruning even for folders first introduced by the new release.
+// The standalone updater must also work in projects without the layer scripts.
+function inactive(file: string, layers: unknown) {
+  if (!Array.isArray(layers)) return false;
+  const paths: Record<string, string[]> = {
+    ui: [
+      'src/pages',
+      'src/tests/ui',
+      'src/tests/setup',
+      'lib/fixtures/page-fixture.ts',
+      '.agents/skills/pom-reviewer',
+    ],
+    api: ['src/tests/api', 'src/models'],
+    contract: ['src/tests/contract', 'lib/api/contract-route.ts'],
+    a11y: [
+      'src/tests/a11y',
+      'lib/a11y',
+      'src/config/a11y.config.ts',
+      '.agents/skills/accessibility-checks',
+      '.agents/skills/setup-a11y',
+    ],
+    mobile: ['src/tests/mobile'],
+    'zap-active': [
+      'src/tests/security',
+      'config/zap/active.json',
+      'scripts/security/zap-active.mjs',
+      '.github/workflows/zap-active.yml',
+    ],
+    'zap-passive': ['.github/workflows/zap-passive.yml'],
+  };
+  const matches = (prefix: string) => file === prefix || file.startsWith(`${prefix}/`);
+  for (const [layer, prefixes] of Object.entries(paths)) {
+    if (prefixes.some(matches)) return !layers.includes(layer);
+  }
+  return (
+    !layers.includes('zap-active') &&
+    !layers.includes('zap-passive') &&
+    ['config/zap', 'scripts/security', 'unit-tests/zap', '.agents/skills/setup-zap-passive'].some(
+      matches
+    )
+  );
+}
+
+// Model the merge in a scratch index. Even a customized file can already contain the release edit.
+function pendingChanges(root: string, scratch: string, patches: FilePatch[]) {
+  const existing = new Set(
+    patches
+      .flatMap(({ source, path: file }) => [source, file])
+      .filter((file) => fs.existsSync(path.join(root, file)))
+  );
+  if (existing.size) {
+    const staged = git(
+      [
+        '--work-tree',
+        root,
+        '--literal-pathspecs',
+        'add',
+        '-f',
+        '--pathspec-from-file=-',
+        '--pathspec-file-nul',
+      ],
+      scratch,
+      [...existing].join('\0') + '\0'
+    );
+    if (staged.status !== 0) throw new Error(`Could not snapshot project files: ${staged.stderr}`);
+  }
+  const before = gitOk(['write-tree'], scratch, 'Could not snapshot project').trim();
+  const trial = git(
+    ['apply', '--cached', '--3way', '--whitespace=nowarn'],
+    scratch,
+    patches.map((p) => p.text).join('')
+  );
+  const changed = new Set(
+    gitOk(
+      ['diff', '--cached', '--name-only', '-z', '--no-renames', before],
+      scratch,
+      'Could not compare project'
+    ).split('\0')
+  );
+  if (trial.status !== 0 && !gitOk(['ls-files', '-u'], scratch, 'Could not check conflicts')) {
+    throw new Error(`Could not preview update: ${trial.stderr.trim()}`);
+  }
+  return changed;
+}
+
 export function updateBoilerplate(
   root: string,
   args: UpdateArgs,
@@ -288,7 +391,7 @@ export function updateBoilerplate(
     latestVersion(gitOk(['ls-remote', '--tags', source], root, `Could not list tags of ${source}`));
   if (!to) throw new Error(`No ${TAG_PREFIX}* tag found at ${source}: pass --to <version>`);
   if (!isNewer(to, from)) {
-    log(`Already on ${from}; nothing newer than ${to}.`);
+    log(CURRENT);
     return {
       from,
       to,
@@ -300,10 +403,26 @@ export function updateBoilerplate(
       upToDate: true,
     };
   }
-  if (!args.dryRun && git(['status', '--porcelain'], root).stdout.trim()) {
-    throw new Error('The project has uncommitted changes: commit or stash them first');
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'boilerplate-update-'));
+  try {
+    return runUpdate(root, scratch, source, from, to, profile.layers, args, log);
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
   }
+}
 
+function runUpdate(
+  root: string,
+  scratch: string,
+  source: string,
+  from: string,
+  to: string,
+  layers: unknown,
+  args: UpdateArgs,
+  log: (message: string) => void
+): UpdateResult {
+  const profileFile = path.join(root, PROFILE_FILE);
+  gitOk(['init', '--quiet'], scratch, 'Could not initialize preview');
   const refs = [from, to].map((version) => `${REF_NAMESPACE}/${versionTag(version)}`);
   gitOk(
     [
@@ -313,26 +432,78 @@ export function updateBoilerplate(
       source,
       ...[from, to].map((version, i) => `+refs/tags/${versionTag(version)}:${refs[i]}`),
     ],
-    root,
+    scratch,
     `Could not fetch ${versionTag(from)} and ${versionTag(to)} from ${source}`
   );
   const [fromRef = '', toRef = ''] = refs;
   const diff = gitOk(
-    ['diff', '--binary', '--find-renames', fromRef, toRef],
-    root,
+    ['-c', 'core.quotePath=false', 'diff', '--binary', '--find-renames', fromRef, toRef],
+    scratch,
     'Could not diff the releases'
   );
   const fromPaths = treePaths(
-    gitOk(['ls-tree', '-r', '--name-only', fromRef], root, 'Could not list the old release')
+    gitOk(
+      ['-c', 'core.quotePath=false', 'ls-tree', '-r', '--name-only', fromRef],
+      scratch,
+      'Could not list the old release'
+    )
   );
   const toPaths = treePaths(
-    gitOk(['ls-tree', '-r', '--name-only', toRef], root, 'Could not list the new release')
+    gitOk(
+      ['-c', 'core.quotePath=false', 'ls-tree', '-r', '--name-only', toRef],
+      scratch,
+      'Could not list the new release'
+    )
   );
   const plan = planUpdate(diff, fromPaths, (rel) => fs.existsSync(path.join(root, rel)), toPaths);
 
-  log(
-    `Boilerplate ${from} -> ${to}: ${plan.apply.length} files to apply, ${plan.skipped.length} removed by this project, ${plan.excluded.length} excluded, ${plan.restore.length} protected to restore.`
-  );
+  const packageFile = path.join(root, 'package.json');
+  const packageAt = (ref: string) => {
+    const pkg = JSON.parse(
+      gitOk(['show', `${ref}:package.json`], scratch, 'Could not read release package')
+    ) as Record<string, unknown>;
+    delete pkg.version;
+    return pkg;
+  };
+  plan.apply = plan.apply.filter(({ path: file, source }) => {
+    if (inactive(file, layers) || inactive(source, layers)) {
+      plan.skipped.push(file);
+      return false;
+    }
+    if (file === 'package.json' && toPaths.has(file) && fs.existsSync(packageFile)) {
+      const current = readJson(packageFile);
+      delete current.version;
+      const target = packageAt(toRef);
+      if (
+        isDeepStrictEqual(current, target) ||
+        (fromPaths.has(file) && isDeepStrictEqual(packageAt(fromRef), target))
+      ) {
+        plan.skipped.push(file);
+        return false;
+      }
+    }
+    return true;
+  });
+  if (plan.apply.length) {
+    const changed = pendingChanges(root, scratch, plan.apply);
+    // A project may already have the new scripts alongside its own package fields.
+    // Compare the clean merge after discounting the version we preserve on write.
+    if (
+      changed.has('package.json') &&
+      fs.existsSync(packageFile) &&
+      toPaths.has('package.json') &&
+      !gitOk(['ls-files', '-u', '--', 'package.json'], scratch, 'Could not check package conflicts')
+    ) {
+      const current = readJson(packageFile);
+      delete current.version;
+      if (isDeepStrictEqual(current, packageAt(''))) changed.delete('package.json');
+    }
+    plan.apply = plan.apply.filter((patch) => {
+      if (changed.has(patch.path) || changed.has(patch.source)) return true;
+      plan.skipped.push(patch.path);
+      return false;
+    });
+  }
   const result: UpdateResult = {
     from,
     to,
@@ -341,24 +512,57 @@ export function updateBoilerplate(
     excluded: plan.excluded,
     restored: plan.restore,
     conflicts: [],
-    upToDate: false,
+    upToDate: !plan.apply.length && !plan.restore.length,
   };
+  if (result.upToDate) {
+    log(CURRENT);
+    return result;
+  }
+  if (args.check) {
+    const added = [...plan.restore];
+    const updated = [PROFILE_FILE];
+    for (const patch of plan.apply) {
+      if (patch.source !== patch.path) updated.push(patch.source);
+      (fs.existsSync(path.join(root, patch.path)) ? updated : added).push(patch.path);
+    }
+    for (const [label, files] of Object.entries({
+      Added: added,
+      Updated: updated,
+      Skipped: [...plan.skipped, ...plan.excluded.filter((file) => file !== PROFILE_FILE)],
+    })) {
+      log(`${label}:`);
+      for (const file of files.sort()) log(`  ${file}`);
+    }
+    return result;
+  }
+  log(
+    `Boilerplate ${from} -> ${to}: ${plan.apply.length} files to apply, ${plan.skipped.length} skipped, ${plan.excluded.length} excluded, ${plan.restore.length} protected to restore.`
+  );
   if (args.dryRun) {
     for (const file of result.applied) log(`  apply   ${file}`);
-    for (const file of result.skipped) log(`  skip    ${file} (removed by this project)`);
+    for (const file of result.skipped) log(`  skip    ${file}`);
     for (const file of result.restored) log(`  restore ${file} (protected)`);
     return result;
   }
 
-  const packageFile = path.join(root, 'package.json');
+  if (
+    gitOk(['--no-optional-locks', 'status', '--porcelain'], root, 'Could not check project').trim()
+  ) {
+    throw new Error('The project has uncommitted changes: commit or stash them first');
+  }
   const versionBefore = fs.existsSync(packageFile) ? readJson(packageFile).version : undefined;
 
   if (plan.apply.length > 0) {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'boilerplate-update-'));
-    const patchFile = path.join(tmp, 'update.patch');
-    fs.writeFileSync(patchFile, plan.apply.map((patch) => patch.text).join(''));
-    const applied = git(['apply', '--3way', '--whitespace=nowarn', patchFile], root);
-    fs.rmSync(tmp, { recursive: true, force: true });
+    gitOk(
+      ['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', scratch, ...refs],
+      root,
+      'Could not load merge bases'
+    );
+    const applied = git(
+      ['apply', '--3way', '--whitespace=nowarn'],
+      root,
+      plan.apply.map((patch) => patch.text).join('')
+    );
     result.conflicts = git(['diff', '--name-only', '--diff-filter=U'], root)
       .stdout.split('\n')
       .filter(Boolean);
@@ -368,7 +572,7 @@ export function updateBoilerplate(
   }
 
   for (const file of plan.restore) {
-    const content = gitOk(['show', `${toRef}:${file}`], root, `Could not read ${file} at ${to}`);
+    const content = gitOk(['show', `${toRef}:${file}`], scratch, `Could not read ${file} at ${to}`);
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     fs.writeFileSync(path.join(root, file), content);
     log(`  restore ${file} (protected)`);
@@ -386,7 +590,6 @@ export function updateBoilerplate(
   const nextProfile = readJson(profileFile);
   nextProfile.boilerplateVersion = to;
   fs.writeFileSync(profileFile, `${JSON.stringify(nextProfile, null, 2)}\n`);
-  for (const ref of refs) git(['update-ref', '-d', ref], root);
   return result;
 }
 
@@ -397,9 +600,7 @@ function main() {
   if (args.dryRun || result.upToDate) return;
   if (result.applied.length === 0 && result.restored.length === 0) return;
   if (result.skipped.length > 0) {
-    console.log(
-      `Kept removed: ${result.skipped.length} files of layers or assistants this project pruned.`
-    );
+    console.log(`Skipped ${result.skipped.length} removed, inactive or already current files.`);
   }
   if (result.conflicts.length > 0) {
     console.log('\nResolve the conflict markers in:');

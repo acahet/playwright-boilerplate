@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   isExcluded,
   isNewer,
@@ -229,6 +230,79 @@ describe('updateBoilerplate', () => {
   });
 
   afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  function runReadOnly(...args: string[]) {
+    const snapshot = () =>
+      fs
+        .readdirSync(project, { recursive: true, encoding: 'utf8' })
+        .sort()
+        .map((file) => {
+          const full = path.join(project, file);
+          const stat = fs.statSync(full, { bigint: true });
+          return [file, stat.mtimeNs, stat.isFile() ? fs.readFileSync(full) : null];
+        });
+    const before = snapshot();
+    const script = fileURLToPath(import.meta.resolve('#scripts/harness/update-boilerplate.ts'));
+    const result = spawnSync(process.execPath, [script, '--source', boilerplate, ...args], {
+      cwd: project,
+      env: { ...process.env, GIT_INDEX_FILE: path.join(project, '.git', 'index') },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(snapshot(), before);
+    return result.stdout.trim().split(/\r?\n/);
+  }
+
+  it('--check exits successfully without writes at the latest version', () => {
+    write(project, 'config/project-profile.json', JSON.stringify({ boilerplateVersion: '1.1.0' }));
+    assert.deepEqual(runReadOnly('--check'), ['Already up to date — no changes required.']);
+  });
+
+  it('--check groups exact paths and skips newly introduced inactive layers without writes', () => {
+    write(
+      project,
+      'config/project-profile.json',
+      JSON.stringify({ boilerplateVersion: '1.0.0', layers: ['ui'] })
+    );
+    write(boilerplate, 'src/tests/api/new.spec.ts', 'api\n');
+    write(boilerplate, 'src/tests/ui/new.spec.ts', 'ui\n');
+    git(boilerplate, 'add', '-A');
+    git(boilerplate, 'commit', '--quiet', '-m', 'new layers');
+    git(boilerplate, 'tag', 'playwright-boilerplate-v1.2.0');
+    assert.deepEqual(runReadOnly('--check'), [
+      'Added:',
+      `  ${REFERENCE}`,
+      '  src/tests/ui/new.spec.ts',
+      '  tools/new.txt',
+      '  tools/renamed.txt',
+      'Updated:',
+      '  config/project-profile.json',
+      '  package.json',
+      '  shared.txt',
+      '  tools/old.txt',
+      'Skipped:',
+      '  CHANGELOG.md',
+      '  layer/a.txt',
+      '  layer/new.txt',
+      '  src/tests/api/new.spec.ts',
+      '  tests/bootstrap.test.ts',
+    ]);
+  });
+
+  it('leaves the entire repo untouched when a newer release is already integrated', () => {
+    updateBoilerplate(project, { dryRun: false, source: boilerplate }, silent);
+    git(project, 'checkout', 'HEAD', '--', 'config/project-profile.json');
+    write(
+      project,
+      'package.json',
+      read(project, 'package.json').replace('"license": "MIT"', '"license": "ISC"')
+    );
+    git(project, 'add', '-A');
+    git(project, 'commit', '--quiet', '-m', 'backport without bumping the profile');
+    const current = ['Already up to date — no changes required.'];
+    assert.deepEqual(runReadOnly('--check'), current);
+    assert.deepEqual(runReadOnly(), current);
+  });
 
   it('lists the plan in a dry run and changes nothing', () => {
     const result = updateBoilerplate(project, { dryRun: true }, silent);
