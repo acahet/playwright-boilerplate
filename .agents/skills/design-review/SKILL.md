@@ -1,6 +1,6 @@
 ---
-name: grill-with-docs
-description: A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go.
+name: design-review
+description: A relentless interview to sharpen a plan or design, which also creates docs (decision notes) as we go.
 disable-model-invocation: true
 ---
 

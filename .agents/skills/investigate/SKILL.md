@@ -1,6 +1,6 @@
 ---
-name: diagnosing-bugs
-description: Diagnosis loop for hard bugs and performance regressions. Use when the user says "diagnose"/"debug this", or reports something broken/throwing/failing/slow.
+name: investigate
+description: Diagnosis loop for hard bugs and performance regressions. Use when the user says "investigate"/"diagnose"/"look into this", or reports something broken/throwing/failing/slow with no clear repro.
 ---
 
 > **Playwright test failure?** Use `debug-test` first — it handles known test failures with an error message, timeout classification, and Playwright-specific tooling (Trace Viewer, UI Mode, `--repeat-each`). Use `diagnosing-bugs` for hard application-level bugs, infrastructure failures, axe-core or ZAP findings with no clear repro, or any failure where you do not yet have a reproducible loop.
