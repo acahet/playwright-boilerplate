@@ -10,6 +10,13 @@ Never edit those generated files — edit the canonical `.agents/skills/<name>/S
 
 Keep Claude-only configuration (hooks, permissions, settings) in `.claude/`.
 
+## Project lessons
+
+Read and apply [project lessons](docs/ai/troubleshoot.md) before acting. This includes Automator
+(`test-writer`) before writing specs and anyone fixing specs, including Maintainer
+(`test-maintainer`) if configured. Draft new lessons using the three-line **Rule / Why / Do this**
+template in that file. Add an entry only after a human explicitly confirms the draft.
+
 ## Subagent routing
 
 Four task-specific subagents in `.claude/agents/` split the QA workflow. `name:` is the kebab-case
