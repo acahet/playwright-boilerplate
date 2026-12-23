@@ -17,6 +17,8 @@ export interface ProjectProfile {
   boilerplateVersion?: string;
   boilerplateRepo?: string;
   layers?: string[];
+  troubleshootPath?: string;
+  troubleshootSection?: string;
 }
 
 export const ALL_AGENTS = ['claude', 'copilot', 'codex'] as const;
