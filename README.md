@@ -54,7 +54,7 @@ Five layers support the same workflow for people and agents.
 
 ## Subagents & Key Skills
 
-This project includes four Claude Code QA roles in [`.claude/agents/`](.claude/agents/). Projects can add a fifth for maintenance.
+Four built-in Claude Code QA roles in [`.claude/agents/`](.claude/agents/) (plus an optional fifth for maintenance).
 
 | Role         | Subagent                     | Responsibility                                       |
 | ------------ | ---------------------------- | ---------------------------------------------------- |

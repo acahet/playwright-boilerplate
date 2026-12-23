@@ -54,7 +54,7 @@ Cinque livelli guidano il lavoro di persone e agenti.
 
 ## Subagenti e skill principali
 
-Il progetto include quattro ruoli QA per Claude Code in [`.claude/agents/`](.claude/agents/). Puoi aggiungere un quinto ruolo per la manutenzione.
+Quattro ruoli QA predefiniti per Claude Code in [`.claude/agents/`](.claude/agents/) (più un quinto facoltativo per la manutenzione).
 
 | Ruolo        | Subagente                       | Compito                                                     |
 | ------------ | ------------------------------- | ----------------------------------------------------------- |
