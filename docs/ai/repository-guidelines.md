@@ -169,6 +169,42 @@ Required fields are not optional; nullable fields use `.nullable()`. Export sche
 types. Add aliases and barrel exports when introducing those directories. Do not loosen contracts
 to hide application defects. Record the discrepancy and link its tracking issue.
 
+## Flaky-test quarantine
+
+1. Reproduce the failure with retries disabled.
+2. Find the root cause using the trace, test data and environment.
+3. Fix the cause without weakening assertions. Repeat the affected test with `--repeat-each=5 --retries=0`.
+4. Only if the test cannot be stabilized now, quarantine that test with a real owner, expiry and issue.
+   Keep its assertions and suite tag. Report the coverage gap until the owner fixes and re-enables it.
+
+Never hide a failure with a silent `test.skip`, more retries or a longer timeout. CI retries once,
+local runs never retry by default. A pass on retry is flaky. Use this pattern inside a spec,
+replacing the placeholders and retaining the original test body.
+
+```ts
+test(
+  'cart badge updates',
+  {
+    tag: '@regression',
+    annotation: {
+      type: 'quarantine',
+      description: 'owner=@handle; until=YYYY-MM-DD; issue=#123',
+    },
+  },
+  async ({ cartPage }) => {
+    test.fixme(true, 'Flaky: a stale cart response overwrites the updated count');
+    // Keep the original actions and assertions here.
+  }
+);
+```
+
+`npm run guidelines:check` checks tracked `src/tests/**/*.spec.ts` files. Husky runs the same
+quarantine check on staged specs via lint-staged. Every `test.skip` or `test.fixme` needs its own
+inline test annotation, even for conditional skips. ESLint still prohibits `test.skip`, so use
+`test.fixme` for quarantine. Use a real calendar date (valid through that UTC day) and an issue
+number, ticket key or HTTP(S) issue URL. Remove both the modifier and annotation after fixing
+the cause and verify the restored test repeatedly.
+
 ## Verification
 
 Before submitting changes, run type checking, lint (`npm run lint:fix` fixes what it can), formatting, unit tests and relevant browser tests (`npm run test:changed` runs only specs changed since the last commit). Never

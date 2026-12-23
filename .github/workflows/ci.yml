@@ -31,9 +31,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # test:unit needs TypeScript for the staged-traceability hook. The remaining checks use only
-      # Node built-ins and repository files.
-      - if: matrix.check == 'type:check' || matrix.check == 'lint' || matrix.check == 'format' || matrix.check == 'test:unit'
+      # The quarantine and traceability checks and their unit tests use the TypeScript parser.
+      - if: matrix.check == 'type:check' || matrix.check == 'lint' || matrix.check == 'format' || matrix.check == 'guidelines:check' || matrix.check == 'test:unit'
         run: npm ci
       - if: matrix.check == 'test:unit'
         run: |

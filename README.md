@@ -120,7 +120,7 @@ unit-tests/     Tooling tests
 
 ## Acknowledgments
 
-The Constitution’s MUST / SHOULD / WON'T pattern comes from Ivan Davidov’s MIT-licensed
+The Constitution's MUST / SHOULD / WON'T pattern is adapted from Ivan Davidov's MIT-licensed
 [agentic-playwright](https://github.com/idavidov13/agentic-playwright).
 
 ## Licence

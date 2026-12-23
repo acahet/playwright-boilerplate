@@ -120,7 +120,7 @@ unit-tests/     Test degli strumenti
 
 ## Ringraziamenti
 
-Il modello MUST / SHOULD / WON'T della Costituzione deriva da
+Il modello MUST / SHOULD / WON'T della Costituzione è un adattamento di quello usato in
 [agentic-playwright](https://github.com/idavidov13/agentic-playwright) di Ivan Davidov, distribuito con licenza MIT.
 
 ## Licenza

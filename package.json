@@ -40,7 +40,7 @@
     "layer:add": "node scripts/harness/add-layer.mjs",
     "docs:ingest": "node scripts/docs/ingest-docs.ts",
     "boilerplate:update": "node scripts/harness/update-boilerplate.ts",
-    "guidelines:check": "node scripts/check-guidelines.mjs",
+    "guidelines:check": "node scripts/check-guidelines.mjs && node scripts/check-quarantine.ts",
     "verify:agent": "npm run browser:check && npm run guidelines:check && npm run type:check && npm run lint && npm run format:check && npm run test:unit && npm run test:changed",
     "playwright:image:check": "node scripts/check-playwright-image.ts",
     "runs:compare": "node scripts/compare-runs.ts",
@@ -48,6 +48,7 @@
     "browser:check": "node scripts/check-browser-install.ts"
   },
   "lint-staged": {
+    "src/tests/**/*.spec.ts": "node scripts/check-quarantine.ts --staged",
     "*.spec.ts": "node scripts/check-staged-traceability.ts",
     "*.{ts,js,mjs}": [
       "eslint --fix",
