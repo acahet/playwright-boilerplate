@@ -31,6 +31,15 @@ If the service exposes the behavior, keep the API row. Do not apply the lowest-l
 | A distinct user journey                                                                    | One end-to-end test for that journey |
 | Behavior the basis does not specify                                                        | Exploratory session with a charter   |
 
+## Unit test value
+
+Apply **Behavior Over Coverage** and the **Break-It Check** in the Unit tests section of
+`docs/ai/repository-guidelines.md` to every proposed or existing unit test. Name a realistic defect
+and the assertion that catches it. Never add cases just to meet a coverage target. If a case
+would survive the defect, recommend strengthening or deleting it. Use `review-branch` for changed
+tests or pass a file or folder for a read-only audit. Get explicit human confirmation before
+editing or deleting any existing unit test.
+
 ## Contract checks and mock drift (Playwright-native)
 
 All consumer contract verification uses Playwright `APIRequestContext` (`@api` / `@contract`) plus Zod schemas in `src/models/`. Mocked UI states use `fulfillWithContract(route, schema, payload, status?)` from `lib/api/contract-route.ts`, which runs `schema.parse(payload)` before `route.fulfill(...)`. Never introduce Pact or any third-party contract framework. Define consumer schemas with `.passthrough()` so extra provider fields do not break tests, while renamed, missing or mistyped consumer fields fail immediately.

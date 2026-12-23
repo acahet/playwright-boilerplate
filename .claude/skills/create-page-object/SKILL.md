@@ -26,6 +26,10 @@ implementation.
 - **No fixed sleeps.** Wait for observable state with web-first assertions or
   `page.waitForResponse(...)`.
 
+Traceability is required at commit time. Draft without waiting for metadata. When refactoring or
+preparing a commit, preserve references and add any known BR, TC or ticket from context per spec.
+Follow "Commit-time traceability" in the repository guidelines. Never invent references.
+
 ## Process
 
 ### 1. Check what already exists

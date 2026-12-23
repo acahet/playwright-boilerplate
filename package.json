@@ -49,6 +49,7 @@
   },
   "lint-staged": {
     "src/tests/**/*.spec.ts": "node scripts/check-quarantine.ts --staged",
+    "*.spec.ts": "node scripts/check-staged-traceability.ts",
     "*.{ts,js,mjs}": [
       "eslint --fix",
       "npm run format --"
