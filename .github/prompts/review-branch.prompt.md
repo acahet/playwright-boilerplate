@@ -1,5 +1,5 @@
 ---
-description: 'Review a local Git branch''s diff against this repository''s own conventions — three-dot diff, routed checks (pom-reviewer/API coverage), lint/typecheck/test verification scoped to changed files, and a tiered report with a confidence score. Use when the user names a branch alongside a review intent, even without a GitHub PR ("review branch X", "is branch Y good to merge", "audit the changes on branch Z"). Do not use for reviewing an existing GitHub PR''s mergeability/CI/threads (that''s investigate-pr) or for authoring new tests/page objects from scratch.'
+description: 'Review a local branch diff against repository conventions or audit existing unit tests in a file or folder for coverage padding. Use for branch reviews, merge readiness and read-only unit test audits such as review-branch unit-tests/. Use investigate-pr for GitHub PR threads and CI status.'
 agent: agent
 ---
 
