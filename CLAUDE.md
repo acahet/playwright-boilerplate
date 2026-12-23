@@ -10,6 +10,21 @@ Never edit those generated files — edit the canonical `.agents/skills/<name>/S
 
 Keep Claude-only configuration (hooks, permissions, settings) in `.claude/`.
 
+## Project lessons
+
+Before acting, read and apply the project lessons. This includes Automator (`test-writer`) before
+writing specs and anyone fixing specs, including Maintainer (`test-maintainer`) if configured.
+
+Resolve `troubleshootPath` from `config/project-profile.json` (`e2e/config/project-profile.json`
+in a monorepo) relative to the repository root. Read the selected file and use the heading named by
+`troubleshootSection` if set. Only when the path is unset, use `docs/ai/troubleshoot.md`.
+If the file or section is missing or ambiguous, stop and ask for the correct location.
+Never create a second lessons file or fall back from a configured path.
+
+Draft lessons as three lines with **Rule** (one instruction), **Why** (failure mode) and
+**Do this** (exact helper or pattern). Add an entry only in the resolved location after a human
+explicitly confirms the draft.
+
 ## Subagent routing
 
 Four task-specific subagents in `.claude/agents/` split the QA workflow. `name:` is the kebab-case

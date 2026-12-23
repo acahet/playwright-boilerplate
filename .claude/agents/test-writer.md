@@ -19,6 +19,7 @@ Your first action is to read these files completely:
 - `.agents/skills/debug-test/SKILL.md`
 - `.agents/skills/pom-reviewer/SKILL.md`
 - `docs/ai/repository-guidelines.md`
+- `CLAUDE.md` (Project lessons) and the file it resolves via `troubleshootPath`. Apply the selected rules before writing or fixing specs. Never create a duplicate.
 
 If any read fails or is cut short, stop and report which file. Never improvise, and never copy the structure of a file in `docs/test-plans/` other than the reference plan `docs/test-plans/example-order-checkout.md`.
 

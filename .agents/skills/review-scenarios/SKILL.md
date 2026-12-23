@@ -14,7 +14,7 @@ Before approving any `docs/test-plans/*.md` for `autonomous-task`, read and appl
 - `boundary-and-risk-analysis`: is each item covered with a technique and depth that fit its risk, with oracles quoted from the plan?
 - `state-transitions`: does any lifecycle or state-driven flow have a model, with its transitions and guard boundaries covered?
 - `test-pyramid-layers`: is every condition placed on a layer (`unit-tests/`, `src/models/`, `src/tests/ui/`) and tagged `@smoke` / `@regression` / `@destructive` accordingly?
-- `accessibility-checks`: does every screen, control or story in scope have its barrier check?
+- `accessibility-checks`: are cases tied to actual flows and risks, static checks grouped by state and exclusions explained in the Excluded / Out of Scope line? Require a distinct risk justification for each case beyond 20 per screen.
 
 A plan with a gap in any of these is not READY.
 
