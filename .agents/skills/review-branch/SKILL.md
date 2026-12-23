@@ -1,26 +1,48 @@
 ---
 name: review-branch
-description: Review a local Git branch's diff against this repository's own conventions — three-dot diff, routed checks (pom-reviewer/API coverage), lint/typecheck/test verification scoped to changed files, and a tiered report with a confidence score. Use when the user names a branch alongside a review intent, even without a GitHub PR ("review branch X", "is branch Y good to merge", "audit the changes on branch Z"). Do not use for reviewing an existing GitHub PR's mergeability/CI/threads (that's investigate-pr) or for authoring new tests/page objects from scratch.
+description: Review a local branch diff against repository conventions or audit existing unit tests in a file or folder for coverage padding. Use for branch reviews, merge readiness and read-only unit test audits such as review-branch unit-tests/. Use investigate-pr for GitHub PR threads and CI status.
 ---
 
-# Review a branch against repository conventions
+# Review a branch or audit unit tests
 
-Use this skill to review an entire local branch's diff against this repository's own conventions —
-a routed, verified, tiered code-quality pass that doesn't require a GitHub PR to exist. Treat
-`docs/ai/repository-guidelines.md` as the source of truth for every rule cited here.
+Read `docs/ai/repository-guidelines.md` first. Choose the mode before running any commands.
 
-This is distinct from the `investigate-pr` skill, which requires an existing GitHub PR and focuses
-on mergeability, CI status, and review threads. It is also distinct from the `pom-reviewer` skill, which reviews a fixed set of files handed to
-it rather than resolving a branch diff, routing it, and running verification itself. This skill
-composes it as a delegated check instead of duplicating its logic.
+- **Diff mode (default).** Review the named branch or the current branch if omitted. Respect an
+  explicit base. Follow the branch process below, including verification and the tiered report.
+- **Audit mode.** A unit test file or folder as the review target (for example
+  `/review-branch unit-tests/` or `/review-branch unit-tests/reporting/test-summary.test.ts`)
+  selects the read-only audit below. A path explicitly limiting a branch diff stays in diff mode.
+  If an audit path is missing or empty, report that and stop.
 
-## Input
+## Unit test review in both modes
 
-The user supplies a branch name and a review intent (e.g. "review branch feature/login", "is branch
-X good to merge"). The base branch is auto-resolved, not hardcoded; accept an override if the user
-names a different base.
+Apply **Behavior Over Coverage** and the **Break-It Check** from the guidelines to each in-scope
+test. Read the full test, relevant helpers and implementation. Identify the behavior, a plausible
+defect and which assertion would fail. Reason through the defect without changing code.
+Judge all assertions together. A matcher name or coverage percentage alone proves no issue.
 
-## Process
+Classify padding as **Weak Assertion**, **Mirror**, **Over-Mocked** or **Trivial**. Recommend
+**Strengthen** with a specific input and expected result when a valuable behavior is unprotected,
+**Delete** when no distinct behavior remains, or **Keep** when the test catches a meaningful defect.
+Never edit or delete existing unit tests without explicit human confirmation of the proposed changes.
+
+## Read-only audit
+
+Read the supplied file or recursively inspect all `*.test.ts` and `*.test.mjs` files in the
+requested folder, including unchanged tests. Do not fetch, switch branches, execute tests, run
+fixers or write files. Report unreadable files or unresolved evidence explicitly.
+
+Return a short Markdown table. Use the exact test name and a repository-relative path. Give one
+row per finding and use an em dash for the issue on a Keep row. For large suites, summarize
+unflagged tests with a count. State the concrete defect that would escape or be caught.
+
+| File & Test Name            | Issue         | Recommendation             | 1-Line Reason |
+| --------------------------- | ------------- | -------------------------- | ------------- |
+| `<path>:<line>` — test name | category or — | Keep / Strengthen / Delete | reason        |
+
+Stop after the audit. Skip all branch steps, including the mechanical scan and verdict.
+
+## Branch process (diff mode only)
 
 ### 1. Resolve base & fetch
 
@@ -28,11 +50,14 @@ names a different base.
 BASE=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's#^origin/##')
 BASE=${BASE:-main}
 
-git fetch origin "<branch>" "$BASE"
+git fetch origin "$BASE"
+TARGET=HEAD
 ```
 
 - **Dirty working tree** — if `git status --porcelain` is non-empty, stop and ask before switching
   branches. Never switch over uncommitted work silently.
+- **Review target** — keep `TARGET=HEAD` for the current branch, including unpushed commits.
+  For another branch, fetch it and set `TARGET` to `origin/<branch>` or the local ref if local only.
 - **Missing branch** — if the branch isn't on `origin`, check for a local branch of that name; if
   neither exists, report that and stop.
 - Read the branch without switching the working tree when possible (e.g. `git diff` against
@@ -42,8 +67,8 @@ git fetch origin "<branch>" "$BASE"
 ### 2. Three-dot diff, mandatory
 
 ```bash
-git diff "$BASE"...origin/<branch> --stat
-git diff "$BASE"...origin/<branch>
+git diff "origin/$BASE...$TARGET" --stat
+git diff "origin/$BASE...$TARGET"
 ```
 
 Always three dots (`$BASE...branch`), which diffs against the merge-base — the point where the
@@ -56,12 +81,13 @@ doesn't appear in the three-dot diff, it isn't a finding.
 
 The changed files decide which checks apply. Map every changed path before reviewing:
 
-| Changed path (glob)                                            | What to apply                                                                                                                                                             |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/pages/**`, `src/tests/ui/**`, `lib/fixtures/**`           | Apply the `pom-reviewer` skill (`.agents/skills/pom-reviewer/SKILL.md`) to these files — in a subagent if your tool supports one (Claude Code: the `pom-reviewer` agent). |
-| `lib/api/**`, `src/models/**`, `src/shared/types/api-types.ts` | Apply the "API coverage" section of `docs/ai/repository-guidelines.md`.                                                                                                   |
-| `.agents/skills/**`                                            | Check `npm run ai:skills:check` passes (generated entry points are in sync).                                                                                              |
-| anything else                                                  | Apply the general rules in `docs/ai/repository-guidelines.md`.                                                                                                            |
+| Changed path (glob)                                            | What to apply                                                                                                                                                                                             |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/pages/**`, `src/tests/ui/**`, `lib/fixtures/**`           | Apply the `pom-reviewer` skill (`.agents/skills/pom-reviewer/SKILL.md`) to these files — in a subagent if your tool supports one (Claude Code: the `pom-reviewer` agent).                                 |
+| `lib/api/**`, `src/models/**`, `src/shared/types/api-types.ts` | Apply the "API coverage" section of `docs/ai/repository-guidelines.md`.                                                                                                                                   |
+| `unit-tests/**/*.test.{ts,mjs}`                                | Apply the unit test review above only to tests added or modified in the three-dot diff. Flag padding in the tiered report with the changed line, test name, category, escaping defect and recommendation. |
+| `.agents/skills/**`                                            | Check `npm run ai:skills:check` passes (generated entry points are in sync).                                                                                                                              |
+| anything else                                                  | Apply the general rules in `docs/ai/repository-guidelines.md`.                                                                                                                                            |
 
 If a change spans multiple rows, apply all that match.
 
@@ -71,7 +97,7 @@ Scope lint and format checks to the changed files only; don't treat pre-existing
 branch's fault.
 
 ```bash
-CHANGED=$(git diff "$BASE"...origin/<branch> --name-only --diff-filter=d -- '*.ts' '*.mjs' '*.js')
+CHANGED=$(git diff "origin/$BASE...$TARGET" --name-only --diff-filter=d -- '*.ts' '*.mjs' '*.js')
 
 [ -n "$CHANGED" ] && echo "$CHANGED" | xargs npx eslint
 [ -n "$CHANGED" ] && echo "$CHANGED" | xargs npx prettier --check
@@ -87,7 +113,7 @@ npx tsc --noEmit 2>&1 | grep -F -f <(echo "$CHANGED") \
   || echo "no tsc errors in changed files"
 ```
 
-Then run the affected Playwright spec(s). Read the real project names from `playwright.config.ts`
+For changed unit tests, run `npm run test:unit` and report any failures. Then run the affected Playwright spec(s). Read the real project names from `playwright.config.ts`
 first rather than assuming them — by default there is one project per browser (`chromium`,
 `firefox`, `webkit`), each depending on its own `<browser>-setup` authentication project:
 
@@ -177,7 +203,7 @@ before committing — never commit without explicit approval.
 ## Guardrails
 
 - Read-only through step 6. A request to "review" a branch gets a report and nothing else.
-- Three-dot diff always — diffing against the base branch's own later commits is the most common
+- In diff mode, use a three-dot diff — diffing against the base branch's own later commits is the most common
   source of false findings in this kind of review.
 - Every finding needs a hook: a rule from `docs/ai/repository-guidelines.md`, a real bug, or a
   concrete coverage gap. Style opinions without a rule behind them are noise, not findings.

@@ -10,6 +10,12 @@ Never edit those generated files — edit the canonical `.agents/skills/<name>/S
 
 Keep Claude-only configuration (hooks, permissions, settings) in `.claude/`.
 
+## Commit-time traceability
+
+Draft raw specs without waiting for ticket metadata. When refactoring or preparing a commit,
+preserve references and add known BR, TC or ticket references from context. Never guess.
+Each staged spec needs one reference at commit time (see `docs/ai/repository-guidelines.md`).
+
 ## Project lessons
 
 Before acting, read and apply the project lessons. This includes Automator (`test-writer`) before

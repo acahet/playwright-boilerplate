@@ -36,6 +36,15 @@ If the service exposes the behavior, keep the API row. Do not apply the lowest-l
 | A distinct user journey                                                                    | One end-to-end test for that journey |
 | Behavior the basis does not specify                                                        | Exploratory session with a charter   |
 
+## Unit test value
+
+Apply **Behavior Over Coverage** and the **Break-It Check** in the Unit tests section of
+`docs/ai/repository-guidelines.md` to every proposed or existing unit test. Name a realistic defect
+and the assertion that catches it. Never add cases just to meet a coverage target. If a case
+would survive the defect, recommend strengthening or deleting it. Use `review-branch` for changed
+tests or pass a file or folder for a read-only audit. Get explicit human confirmation before
+editing or deleting any existing unit test.
+
 ## Contract checks and mock drift (Playwright-native)
 
 All consumer contract verification uses Playwright `APIRequestContext` (`@api` / `@contract`) plus Zod schemas in `src/models/`. Mocked UI states use `fulfillWithContract(route, schema, payload, status?)` from `lib/api/contract-route.ts`, which runs `schema.parse(payload)` before `route.fulfill(...)`. Never introduce Pact or any third-party contract framework. Define consumer schemas with `.passthrough()` so extra provider fields do not break tests, while renamed, missing or mistyped consumer fields fail immediately.
@@ -50,7 +59,7 @@ All consumer contract verification uses Playwright `APIRequestContext` (`@api` /
 
 On the pull request, run the regression subset the change can affect. Run the full suite before release. Here, `ci.yml` runs every non-`@destructive` test (`npm run test:ci`) on each pull request; when that becomes too slow for feedback, keep `@smoke` plus the specs of the changed domain on the pull request and move the rest of `@regression` to the pre-release run. Do not drop a layer to save time.
 
-A test that passes and fails on the same commit is flaky. CI retries twice, so a pass on retry is a flaky result, not a pass. Quarantine the test with `test.fixme()` and an annotation `{ type: 'quarantine', description: '<owner>, until <YYYY-MM-DD>' }`, track how often it happens, and do not count its pass. Find and fix the cause with `debug-test`; a quarantine past its date is a defect in the suite.
+CI retries once. Track a pass on retry as flaky. Follow `debug-test` to reproduce, diagnose and fix the cause without weakening assertions. Only if stabilization is blocked, use the owner, expiry and issue format in "Flaky-test quarantine" in `docs/ai/repository-guidelines.md`. Track skipped coverage until the test is restored.
 
 Manual tests do not repeat the automated ones. An API check of behavior the service exposes is not a repeat of a unit test. Fast checks run on the pull request. Slow or environment-heavy checks run on the build that can host them.
 

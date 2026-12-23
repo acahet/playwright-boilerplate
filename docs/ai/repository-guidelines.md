@@ -34,6 +34,7 @@ from the list. When adopting the template, extend these tables with the project'
 | **Close review gaps** | When a review (human or AI) flags a violation that the rules or hooks let through, the same change also closes the gap: tighten the matching Constitution row or section, or add a new one, and add a rule to `scripts/guideline-rules.mjs` (with a case in `unit-tests/guidelines/`) when it can be checked mechanically with near-zero false positives (existing offenders go in `KNOWN_VIOLATIONS`). If a rule only states the requirement, the next review will just flag the same thing again. |
 | **Verification** | Changed code passes `npm run type:check`, `npm run lint`, `npm run format:check`, and `npm run test:unit`, and affected specs are run before the work is called done. |
 | **CI parallelism** | Run independent checks and browser projects in parallel in `.github/workflows/ci.yml`. Only sequence work that depends on an earlier result. Disable matrix fail-fast so each check can report its result. |
+| **Unit test value** | Apply [Behavior Over Coverage](#unit-tests) and the Break-It Check to every new or changed unit test and during periodic audits. |
 
 ### SHOULD
 
@@ -78,6 +79,42 @@ in `eslint-rules/name-convention.js`, so the two do not overlap.
 - `src/data/**`: kebab-case `<domain>.data.ts`.
 - `src/tests/**`: kebab-case `<name>.spec.ts`, or `<name>.ui.setup.ts` for setup projects.
 - `lib/fixtures/*`: kebab-case; every folder under `src/` and `lib/` is kebab-case.
+
+## Unit tests
+
+**Behavior Over Coverage.** Never write or retain unit tests solely to raise line or branch
+coverage, including a SonarQube percentage. Apply this rule to new tests, PR changes and periodic
+audits of existing tests. Each test must protect an observable result, state change or failure.
+
+**Break-It Check.** Ask for every test, “If I changed a condition (`>` to `>=`), flipped a boolean,
+or returned the wrong constant in the implementation, would this test actually fail?” Pick a
+plausible defect relevant to the behavior and name the assertion that would catch it. For example,
+if a fee applies only above 100, assert the fee is zero at exactly 100. That case catches `>=`.
+
+Reject these patterns in both review modes.
+
+- **Weak Assertion** — No meaningful assertion, or only `toBeDefined()`, `toBeTruthy()`,
+  `not.toThrow()`, `assert.ok()` or `assert.doesNotThrow()` when a concrete value, shape or error
+  message is available. A guard followed by a precise assertion is fine.
+- **Mirror** — Repeating the implementation formula inside `expect` or the expected argument of
+  `assert.equal`. Derive the expected result independently from the requirement or a worked example.
+- **Over-Mocked** — Replacing the logic under test and asserting only mock wiring. Isolate external
+  dependencies and exercise the real decision or transformation.
+- **Trivial** — Testing only a pass-through, constant or pure type definition with no runtime behavior.
+
+If the test would stay green, strengthen it or delete it when it protects no distinct behavior.
+Reviewers recommend changes only. Never edit or delete an existing unit test without explicit
+human confirmation for that change.
+
+## Commit-time traceability
+
+Draft specs without waiting for metadata. When refactoring or preparing a commit, preserve references
+and add a known one from context. Never invent IDs. Ask for missing references at commit preparation.
+Husky runs lint-staged on the Git index. Each staged `*.spec.ts` needs one reference per file.
+Use a numeric Playwright tag on `test` or `test.describe` (for example
+`{ tag: ['@smoke', '@BR-12'] }`) or a standalone header comment before imports such as
+`// @TC-34`, `// Ticket: APP-123` or `// Ticket: https://tracker.example/issues/123`.
+Keep existing suite tags. Ordinary lint and PreToolUse do not enforce traceability.
 
 ## Generated test data
 
@@ -131,6 +168,42 @@ Add response schemas under `src/models/<domain>/` and document their endpoint an
 Required fields are not optional; nullable fields use `.nullable()`. Export schemas and inferred
 types. Add aliases and barrel exports when introducing those directories. Do not loosen contracts
 to hide application defects. Record the discrepancy and link its tracking issue.
+
+## Flaky-test quarantine
+
+1. Reproduce the failure with retries disabled.
+2. Find the root cause using the trace, test data and environment.
+3. Fix the cause without weakening assertions. Repeat the affected test with `--repeat-each=5 --retries=0`.
+4. Only if the test cannot be stabilized now, quarantine that test with a real owner, expiry and issue.
+   Keep its assertions and suite tag. Report the coverage gap until the owner fixes and re-enables it.
+
+Never hide a failure with a silent `test.skip`, more retries or a longer timeout. CI retries once,
+local runs never retry by default. A pass on retry is flaky. Use this pattern inside a spec,
+replacing the placeholders and retaining the original test body.
+
+```ts
+test(
+  'cart badge updates',
+  {
+    tag: '@regression',
+    annotation: {
+      type: 'quarantine',
+      description: 'owner=@handle; until=YYYY-MM-DD; issue=#123',
+    },
+  },
+  async ({ cartPage }) => {
+    test.fixme(true, 'Flaky: a stale cart response overwrites the updated count');
+    // Keep the original actions and assertions here.
+  }
+);
+```
+
+`npm run guidelines:check` checks tracked `src/tests/**/*.spec.ts` files. Husky runs the same
+quarantine check on staged specs via lint-staged. Every `test.skip` or `test.fixme` needs its own
+inline test annotation, even for conditional skips. ESLint still prohibits `test.skip`, so use
+`test.fixme` for quarantine. Use a real calendar date (valid through that UTC day) and an issue
+number, ticket key or HTTP(S) issue URL. Remove both the modifier and annotation after fixing
+the cause and verify the restored test repeatedly.
 
 ## Verification
 
