@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.8.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.7.0...playwright-boilerplate-v1.8.0) (2026-12-23)
+
+
+### Features
+
+* add configurable project lessons and risk-based accessibility planning ([da09554](https://github.com/acahet/playwright-boilerplate/commit/da09554014e8013e4bba4584dd310d5994ed3e1c))
+* add spec traceability, flaky-test quarantine and unit test audits ([#84](https://github.com/acahet/playwright-boilerplate/issues/84)) ([49fa8c0](https://github.com/acahet/playwright-boilerplate/commit/49fa8c09dbfecafbdc1c5ee290e41ca1d943a979))
+* reuse existing project troubleshooting files and sections ([#78](https://github.com/acahet/playwright-boilerplate/issues/78)) ([a1cd7e9](https://github.com/acahet/playwright-boilerplate/commit/a1cd7e9a617ad419fa56c97ff003a07d8e3c62df))
+
+
+### Bug Fixes
+
+* scope accessibility scenarios to actual app flows and risks ([#77](https://github.com/acahet/playwright-boilerplate/issues/77)) ([65c4fdc](https://github.com/acahet/playwright-boilerplate/commit/65c4fdcc3d57a6186664d5a39c489a24aee36147))
+
+
+### Documentation
+
+* add a human-confirmed troubleshooting loop to Claude reviews ([#76](https://github.com/acahet/playwright-boilerplate/issues/76)) ([68b59cf](https://github.com/acahet/playwright-boilerplate/commit/68b59cf76d76e6448ec6a4a1f732b85a75623ca8))
+
 ## [1.7.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.6.0...playwright-boilerplate-v1.7.0) (2026-12-22)
 
 
