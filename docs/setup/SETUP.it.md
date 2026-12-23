@@ -104,7 +104,7 @@ git status --short && git checkout -b chore/add-ai-qa-harness
 
 ### B2. Copia i file dell'harness
 
-Clona il boilerplate in una cartella affiancata al tuo repository, poi copia **solo** i percorsi indicati di seguito. Se lavori su un monolite, spostati prima in `e2e/` per copiare `scripts/`, `config/` e aggiornare il `package.json`; la configurazione AI va invece mantenuta nella radice del repository (consulta la tabella delle topologie nel [README](../../README.md#topologies)).
+Clona il boilerplate in una cartella affiancata al tuo repository, poi copia **solo** i percorsi indicati di seguito. Se lavori su un monolite, spostati prima in `e2e/` per copiare `scripts/`, `config/` e aggiornare il `package.json`; la configurazione AI va invece mantenuta nella radice del repository (consulta la [tabella delle topologie](SETUP.en.md#topologies)).
 
 ```sh
 BP=../playwright-boilerplate
@@ -302,3 +302,47 @@ update-boilerplate per questo repository."_
 | `graphify: command not found`                     | Puoi ignorarlo: gli agenti usano in alternativa `.graphify/manifest.json` e `Glob`/`Grep`. Per installarlo: `uv tool install graphifyy && graphify extract .`.     |
 | `ai:skills:check` fallisce dopo modifiche manuali | Non modificare i file generati automaticamente. Modifica `.agents/skills/<nome>/SKILL.md` e poi lancia `npm run ai:skills:sync`.                                   |
 | Hai mantenuto moduli che non ti servono           | Riesegui lo script di pulizia, ad es. `npm run setup:cleanup -- --layers=ui,api,contract --dry-run`, e poi rilancialo senza `--dry-run`. Il comando è idempotente. |
+
+## Funzionalità
+
+- **Page object suddivisi in tre file**: locator, azioni e classe della pagina restano separati,
+  così i file di test (spec) si leggono come una sequenza chiara di passaggi.
+- **Fixture composte**: page object e helper vengono iniettati nei test tramite `mergeTests()`,
+  evitando codice di setup ripetitivo all'interno delle spec.
+- **Un solo login per browser**: un progetto di setup iniziale esegue l'accesso, salva lo stato
+  della sessione e lo condivide con tutti i test successivi.
+- **Configurazione tipizzata**: le variabili d'ambiente vengono validate all'avvio tramite
+  [Zod](https://zod.dev), segnalando subito con un messaggio chiaro eventuali valori mancanti o non validi.
+- **Supporto multi-browser**: configurato di default per Chromium, Firefox e WebKit.
+- **Qualità del codice**: ESLint, Prettier, TypeScript in modalità `strict` e hook pre-commit con
+  Husky e `lint-staged`. Prima di ogni commit, l’hook esegue `npm run format` sui file aggiunti
+  all’area di staging.
+- **Pronto per la CI**: include un workflow GitHub Actions per eseguire controlli statici e test sui browser.
+  La CI esegue `npm run format` sull’intero repository, anche per le pull request aperte da Copilot.
+  Se la formattazione modifica file tracciati da Git, il controllo fallisce e mostra le differenze.
+- **Ottimizzato per gli assistenti AI**: linee guida condivise in
+  [docs/ai/repository-guidelines.md](../ai/repository-guidelines.md) (in inglese) e
+  [skill](../ai/HARNESS_GUIDE.md#ai-assistant-skills) riutilizzabili per Claude Code, GitHub Copilot e Codex.
+
+## Rilasci
+
+Per aprire o aggiornare la pull request di rilascio, seleziona **Actions → Release → Run workflow**
+su `main`. Per il primo rilascio, `bootstrap-sha` indica il commit che ha fissato la versione 1.0.0.
+Le modifiche incompatibili precedenti non incidono sul calcolo della nuova versione.
+Prettier lascia invariato il file `CHANGELOG.md` generato da release-please nella radice del progetto.
+Il merge della pull request di rilascio aggiorna `.release-please-manifest.json` su `main` e avvia
+**Release**, che crea il tag e pubblica automaticamente il rilascio su GitHub. Solo le esecuzioni
+manuali possono aprire o aggiornare una pull request di rilascio.
+
+## Requisiti
+
+- Node.js 22.x dalla versione 22.18 oppure Node.js 24 o superiore (TypeScript nativo, senza compilazione)
+- npm
+
+## Avvio rapido
+
+```sh
+npm ci
+npx playwright install --with-deps
+npm test
+```
