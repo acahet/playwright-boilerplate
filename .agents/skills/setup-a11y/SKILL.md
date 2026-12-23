@@ -210,7 +210,7 @@ test(
 );
 ```
 
-Add an error-message test per form: submit invalid data and assert the message names the field and a recovery hint. List `<video>` captions and screen-reader task comprehension under "Human review required" in `docs/test-plans/<feature>.md`.
+Adapt the starter to the actual flow. Group static checks into one initial scan and an optional validation scan. Exercise error recovery only where validation exists. Request human review of captions only for relevant media and screen-reader announcements only for actual dynamic feedback.
 
 Follow `.agents/skills/accessibility-checks/SKILL.md`: name the surface, and put what a scan cannot prove under "Evidence still needed". Scope out a known third-party widget with `.exclude()` and a comment naming the tracked fix.
 
