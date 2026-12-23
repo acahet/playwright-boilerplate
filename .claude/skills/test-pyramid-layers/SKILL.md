@@ -50,7 +50,7 @@ All consumer contract verification uses Playwright `APIRequestContext` (`@api` /
 
 On the pull request, run the regression subset the change can affect. Run the full suite before release. Here, `ci.yml` runs every non-`@destructive` test (`npm run test:ci`) on each pull request; when that becomes too slow for feedback, keep `@smoke` plus the specs of the changed domain on the pull request and move the rest of `@regression` to the pre-release run. Do not drop a layer to save time.
 
-A test that passes and fails on the same commit is flaky. CI retries twice, so a pass on retry is a flaky result, not a pass. Quarantine the test with `test.fixme()` and an annotation `{ type: 'quarantine', description: '<owner>, until <YYYY-MM-DD>' }`, track how often it happens, and do not count its pass. Find and fix the cause with `debug-test`; a quarantine past its date is a defect in the suite.
+CI retries once. Track a pass on retry as flaky. Follow `debug-test` to reproduce, diagnose and fix the cause without weakening assertions. Only if stabilization is blocked, use the owner, expiry and issue format in "Flaky-test quarantine" in `docs/ai/repository-guidelines.md`. Track skipped coverage until the test is restored.
 
 Manual tests do not repeat the automated ones. An API check of behavior the service exposes is not a repeat of a unit test. Fast checks run on the pull request. Slow or environment-heavy checks run on the build that can host them.
 

@@ -5,15 +5,14 @@ description: Triage a failing, flaky or unexpectedly behaving Playwright test â€
 
 # Debug a failing test
 
-Investigate first, fix second. This skill is the entry point for **after** a test breaks: what to
-look at, in what order, and with which Playwright tool.
+Reproduce the failure, find its root cause and fix it without weakening assertions. Only if the test cannot be stabilized now, quarantine it with an owner, expiry and issue.
 
 ## Rules
 
 - **Read the failure message before touching code.** Playwright errors name the failing locator or
   assertion, the timeout type, the expected vs received values, and the source line.
 - **Never suppress a failure.** Don't loosen an assertion, raise a timeout to make a flake pass,
-  wrap an `expect` in `try/catch`, or add `test.skip` without a comment linking a tracked issue.
+  wrap an `expect` in `try/catch`, increase retries or silently skip a test.
 - **Never add `page.waitForTimeout(...)`** to fix timing. Wait for observable state with a
   web-first assertion (`await expect(locator).toBeVisible()`) or `page.waitForResponse(...)`.
 - **Don't commit `test.only`.** It's fine for narrowing locally, but `forbidOnly` fails the CI run.
@@ -30,7 +29,7 @@ Read `playwright.config.ts` to confirm the current values. By default:
 | Screenshot  | `only-on-failure`    | `test-results/<test>/*.png`     |
 | HTML report | always, never opened | `playwright-report/index.html`  |
 
-Retries are `2` in CI and `0` locally, so a test that passes on retry in CI is flaky, not fixed.
+Retries are `1` in CI and `0` locally, so a test that passes on retry in CI is flaky, not fixed.
 
 ## Process
 
@@ -88,7 +87,7 @@ If it passes locally but fails in CI, go to step 5.
 
 Download the `playwright-report` artifact from the CI run, open it, and replay the trace of the
 failing test. Look for differences between CI and local: browser (CI runs all three), viewport,
-timing under two workers, missing environment variables, or state left by another test. Reproduce
+timing under parallel workers, missing environment variables, or state left by another test. Reproduce
 the difference locally before changing code.
 
 ### 6. Fix the cause and verify
@@ -97,5 +96,16 @@ Fix the root cause in the right layer: locators and interactions in the page obj
 `src/config/`, shared setup in `lib/fixtures/`. Then run `npm run type:check`, `npm run lint`, and
 the affected spec in all three browsers. If the cause is an application defect rather than a test
 problem, say so and don't bend the test around it.
+
+Repeat with `--repeat-each=5 --retries=0`. Never inflate timeouts, increase retries or use a silent `test.skip` to hide a failure.
+
+### 7. Quarantine only as a last resort
+
+If stabilization is blocked, follow "Flaky-test quarantine" in `docs/ai/repository-guidelines.md`.
+Keep the suite tag and original assertions. Add the inline test option
+`annotation: { type: 'quarantine', description: 'owner=@handle; until=YYYY-MM-DD; issue=#123' }`
+and start the callback with `test.fixme(true, 'Flaky: <short root cause>')`.
+Use a real owner, issue and UTC expiry. Ask for missing details. Run `npm run guidelines:check`
+and report the lost coverage. The owner must fix the cause, remove both markers and repeat the test.
 
 Offer to record the diagnosis with the `log-test-error` skill so the next person finds it.
