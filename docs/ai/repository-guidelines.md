@@ -79,6 +79,16 @@ in `eslint-rules/name-convention.js`, so the two do not overlap.
 - `src/tests/**`: kebab-case `<name>.spec.ts`, or `<name>.ui.setup.ts` for setup projects.
 - `lib/fixtures/*`: kebab-case; every folder under `src/` and `lib/` is kebab-case.
 
+## Commit-time traceability
+
+Draft specs without waiting for metadata. When refactoring or preparing a commit, preserve references
+and add a known one from context. Never invent IDs. Ask for missing references at commit preparation.
+Husky runs lint-staged on the Git index. Each staged `*.spec.ts` needs one reference per file.
+Use a numeric Playwright tag on `test` or `test.describe` (for example
+`{ tag: ['@smoke', '@BR-12'] }`) or a standalone header comment before imports such as
+`// @TC-34`, `// Ticket: APP-123` or `// Ticket: https://tracker.example/issues/123`.
+Keep existing suite tags. Ordinary lint and PreToolUse do not enforce traceability.
+
 ## Generated test data
 
 Generate values with `@faker-js/faker` only inside `src/data/<domain>.data.ts` (a typed factory such

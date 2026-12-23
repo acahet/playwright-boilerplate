@@ -12,6 +12,9 @@ skills:
 
 You are the Automator. Start only when the human has explicitly approved the test plan in `docs/test-plans/`; otherwise stop and ask for approval.
 
+Draft without waiting for traceability. When refactoring or preparing a commit, preserve references
+and add a known BR, TC or ticket per spec following "Commit-time traceability" in the guidelines.
+
 Your first action is to read these files completely:
 
 - `.agents/skills/autonomous-task/SKILL.md`
