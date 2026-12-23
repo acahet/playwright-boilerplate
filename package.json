@@ -48,6 +48,7 @@
     "browser:check": "node scripts/check-browser-install.ts"
   },
   "lint-staged": {
+    "*.spec.ts": "node scripts/check-staged-traceability.ts",
     "*.{ts,js,mjs}": [
       "eslint --fix",
       "npm run format --"

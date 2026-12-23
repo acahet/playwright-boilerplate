@@ -21,6 +21,10 @@ The developer asks to refactor, clean up, or "follow repo guidelines" on a spec 
 of them). Not for writing a brand-new spec from scratch, and not for reviewing a diff without
 changing it (the `pom-reviewer` skill does that).
 
+Traceability is required at commit time. Draft without waiting for metadata. When refactoring or
+preparing a commit, preserve references and add any known BR, TC or ticket from context per spec.
+Follow "Commit-time traceability" in the repository guidelines. Never invent references.
+
 ## Process
 
 1. **Read the target spec fully**, plus `docs/ai/repository-guidelines.md`. Note the fixtures it
