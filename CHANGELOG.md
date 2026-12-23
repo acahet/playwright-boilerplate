@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.6.0...playwright-boilerplate-v1.7.0) (2026-12-22)
+
+
+### Features
+
+* add QA workflows and upgrade Playwright to 1.66.1 ([#74](https://github.com/acahet/playwright-boilerplate/issues/74)) ([22eeed5](https://github.com/acahet/playwright-boilerplate/commit/22eeed54478157310faa6c2970908b7edb76952b))
+
+
+### Maintenance
+
+* **deps:** bump googleapis/release-please-action ([#71](https://github.com/acahet/playwright-boilerplate/issues/71)) ([001a6de](https://github.com/acahet/playwright-boilerplate/commit/001a6dee2bd7a0b68b1abaafeae75fc5dea36b83))
+
 ## [1.6.0](https://github.com/acahet/playwright-boilerplate/compare/playwright-boilerplate-v1.5.1...playwright-boilerplate-v1.6.0) (2026-12-21)
 
 
