@@ -227,6 +227,47 @@ npm run verify:agent
 `graph.json`). Agents query it with `graphify query`, `graphify path` and `graphify explain`, and
 `graphify update .` refreshes it (`graphify-sync.ts` runs it for you when the CLI is installed).
 
+### Keeping the index small
+
+**Already have `graphify-out/` or `.graphify/manifest.json`?** Audit before you change anything:
+
+```sh
+node scripts/harness/graphify-sync.ts --audit   # read-only Keep / Slim down / Remove table
+node scripts/harness/graphify-sync.ts --prune   # apply it, after a person confirmed the table
+```
+
+A plain sync leaves a manifest in the older schema untouched. It also holds `graphify update .` while
+the graph contains ignored paths, because that command drops their nodes without asking. The Git
+hooks from `graphify hook install` and a manual `graphify update .` bypass this check: run the audit
+before you add or extend `.graphifyignore`. Once the index is clean, a sync drops deleted files on its own.
+
+**Fresh repository?** Run `node scripts/harness/graphify-sync.ts --init` to create the CLI-free index.
+
+[`.graphifyignore`](../../.graphifyignore) uses `.gitignore` syntax and is read by both the CLI and
+`graphify-sync.ts`. By default it excludes:
+
+- dependencies and lockfiles: `node_modules/`, `package-lock.json`, `pnpm-lock.yaml`;
+- run output, auth state and the graph itself: `test-results/`, `playwright-report/`,
+  `allure-results/`, `test-runs/`, `.auth/`, `graphify-out/`, `.graphify/`;
+- generated copies of `.agents/skills/`: `.claude/skills/`, `.claude/agents/pom-reviewer.md`,
+  `.github/prompts/`;
+- images, videos and `*.zip` archives.
+
+`.graphify/manifest.json` holds `{ "version": 2, "entries": [...] }` with one flat entry per line, so
+searching it for a path or export returns whole entries:
+
+| Entry                                                                                     | Fields                                                |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `page`, `locators`, `actions`, `fixture`, `helper`, `schema`, `data`, `endpoint`, `setup` | `path`, `type`, `domain`, `exports`, `uses`, `usedBy` |
+| `spec`                                                                                    | `path`, `type`, `domain`, `tags`, `uses`              |
+| `lesson` (from `docs/ai/troubleshoot.md` or `troubleshootPath`)                           | `id`, `type`, `rule`, `appliesTo`                     |
+
+- **Reuse lookup:** search by `domain` or `exports`, then open only the matching files. Locator keys,
+  endpoint paths and spec bodies are not stored.
+- **Impact analysis:** `usedBy` lists the direct dependants of a file; follow it for indirect ones. Specs
+  link to the page objects they receive through fixtures, not only to what they import.
+- `appliesTo` holds the files a lesson names in backticks, or `*` when it names none.
+
 Starter prompts (paste into your assistant):
 
 1. **Plan** (`discover-test-scenarios`):
@@ -314,13 +355,13 @@ TypeScript file after it is written. It also stops the assistant from reading or
 Graphify lookup, reuse and implement, verify and self-heal, `pom-reviewer` review, Graphify
 write-back.
 
-| Piece                                      | What it does                                                                                                                                                                                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run verify:agent`                     | Fail-fast gates: guidelines, types, lint, format, unit tests, then only the changed specs                                                                                                                                                         |
-| `scripts/harness/failure-extractor.ts`     | Turns a Playwright JSON report into one short summary per failed test (title, category, `file:line`, expected vs received). Feed it to the next fix attempt, not the raw report                                                                   |
-| `scripts/harness/graphify-sync.ts`         | Lists the page objects, schemas, endpoints, data and troubleshooting notes a task changed, merges them into `.graphify/manifest.json` (skipped when `.graphify/` is missing), and runs `graphify update .` when `graphify-out/` and the CLI exist |
-| PreToolUse guard (`.claude/settings.json`) | Claude Code blocks web search, web fetch and Playwright MCP navigation until the session has read or searched `.graphify/` (`.claude/scripts/enforce-graphify-first.mjs`)                                                                         |
-| PreToolUse guard (`.claude/settings.json`) | Claude Code blocks `Write` over an existing `docs/test-plans/<feature>.<layer>.md` and tells the agent to read it and use `Edit` (`.claude/scripts/prevent-layer-rewrite.mjs`)                                                                    |
+| Piece                                      | What it does                                                                                                                                                                                                                                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify:agent`                     | Fail-fast gates: guidelines, types, lint, format, unit tests, then only the changed specs                                                                                                                                                                                                |
+| `scripts/harness/failure-extractor.ts`     | Turns a Playwright JSON report into one short summary per failed test (title, category, `file:line`, expected vs received). Feed it to the next fix attempt, not the raw report                                                                                                          |
+| `scripts/harness/graphify-sync.ts`         | Lists the entries a task changed, rebuilds the slim `.graphify/manifest.json` (skipped when `.graphify/` is missing), prints a before/after summary, and runs `graphify update .` when `graphify-out/` and the CLI exist. Existing indexes are [audited first](#keeping-the-index-small) |
+| PreToolUse guard (`.claude/settings.json`) | Claude Code blocks web search, web fetch and Playwright MCP navigation until the session has read or searched `.graphify/` (`.claude/scripts/enforce-graphify-first.mjs`)                                                                                                                |
+| PreToolUse guard (`.claude/settings.json`) | Claude Code blocks `Write` over an existing `docs/test-plans/<feature>.<layer>.md` and tells the agent to read it and use `Edit` (`.claude/scripts/prevent-layer-rewrite.mjs`)                                                                                                           |
 
 ```sh
 PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/report.json \

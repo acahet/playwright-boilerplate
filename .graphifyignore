@@ -1,0 +1,32 @@
+# Paths Graphify never indexes (gitignore syntax). Read by the `graphify` CLI and by
+# scripts/harness/graphify-sync.ts. Run `node scripts/harness/graphify-sync.ts --audit` first when an
+# index already exists: the next `graphify update .` drops the nodes of every path matched here.
+
+# Dependencies and lockfiles
+node_modules/
+package-lock.json
+pnpm-lock.yaml
+
+# Run output, auth state and the graph itself
+test-results/
+playwright-report/
+allure-results/
+test-runs/
+.auth/
+graphify-out/
+.graphify/
+
+# Generated copies of .agents/skills/ (npm run ai:skills:sync)
+.claude/skills/
+.claude/agents/pom-reviewer.md
+.github/prompts/
+
+# Media and archives
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.webm
+*.mp4
+*.zip

@@ -35,7 +35,10 @@ fallback and is read the same way.
 - existing page objects, locators and actions that cover the page or flow;
 - API endpoints and Zod schemas for the domain;
 - test data in `src/data/`;
-- `docs/troubleshooting.md` entries matching the symptom or error text.
+- `docs/troubleshooting.md` entries matching the symptom or error text (open the file; it is not in the manifest).
+
+In `.graphify/manifest.json`, find candidates by `domain` or `exports` and follow `usedBy` to see what a
+change affects. It stores no locator keys or endpoint paths, so open the matching files for those.
 
 The Claude Code `enforce-graphify-first` hook blocks `WebSearch`, `WebFetch` and Playwright MCP
 navigation until the session has read or searched `graphify-out/` or `.graphify/`, or run
@@ -120,21 +123,24 @@ is open.
 ## Phase 5 — Graphify write-back
 
 ```bash
-node scripts/harness/graphify-sync.ts            # JSON manifest; --markdown for a readable one
+node scripts/harness/graphify-sync.ts            # JSON; --markdown for a readable list
 ```
 
-From `git diff --name-only HEAD` plus untracked files in `src/`, `lib/` and `docs/`, it lists the new
-and changed page objects, locators, actions, schemas, endpoints, test data and troubleshooting notes
-with their exported names, locator keys, endpoint paths, schema names and headings. When `.graphify/`
-exists it merges them into `.graphify/manifest.json` (entries keyed by file, so reruns are safe) and
-drops entries for deleted files; otherwise it says it skipped the index. It also runs `graphify update .` when `graphify-out/`
+It prints the new, changed and removed entries of this task: page objects, locators, actions,
+fixtures, helpers, schemas, endpoints, test data, specs and lessons, with their `exports` or `tags` and
+their `uses` / `usedBy` links. When `.graphify/` exists it rebuilds `.graphify/manifest.json` from the
+sources (reruns are safe) and drops deleted files; otherwise it says it skipped the index. It also runs `graphify update .` when `graphify-out/`
 exists and the `graphify` CLI is on PATH, and skips that step quietly otherwise.
+
+If it reports `Nothing was pruned`, an existing index is in the older schema or holds ignored paths.
+Show the user the printed Keep / Slim down / Remove table and rerun with `--prune` only after they
+confirm. Never pass `--prune` on your own, and never run `graphify update .` by hand to get around it.
 
 Then update the matching knowledge-graph notes inside `.graphify/` for what you created: new page
 objects and locators, schemas, and any troubleshooting note you added, following the layout already
 used there.
 
-**Exit:** the manifest is shown, the index is updated (or the skip reason is reported), and the graph
+**Exit:** the changes are shown, the index is updated (or the skip or hold reason is reported), and the graph
 notes cover every new artifact.
 
 ## Checkpoint 2 — before any PR

@@ -12,8 +12,8 @@ Keep discovery optional and separate from implementation.
 
 ## Step A — Find local coverage and entry flows every time
 
-1. Search `.graphify/manifest.json` and notes under `.graphify/` for feature terms, routes,
-   actions and related entities. Report a missing, empty or stale index and continue.
+1. Search `.graphify/manifest.json` (`domain`, `exports`, `tags`, `uses`, `usedBy`) and notes under
+   `.graphify/` for feature terms and related entities. Routes and actions are in the files it lists. Report a missing, empty or stale index and continue.
 2. Always search `src/pages/**` and `src/tests/**` using those terms and matching symbols.
    Verify page objects, actions and locators against source. Check `src/models/` for Zod schemas,
    `lib/api/endpoints/` for contracts and `src/data/` and `lib/fixtures/` for reusable setup.

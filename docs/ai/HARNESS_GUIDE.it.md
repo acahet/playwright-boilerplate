@@ -72,6 +72,7 @@ flowchart LR
 ## 3. Come prevenire le allucinazioni
 
 - **Grounding:** l'AI cerca in `graphify-out/` e nelle specifiche ingerite prima di rispondere o modificare.
+- **Indice compatto:** `.graphifyignore` esclude artefatti e copie generate. Se un indice esiste già, esegui prima `node scripts/harness/graphify-sync.ts --audit` e usa `--prune` solo dopo aver confermato la tabella ([dettagli in inglese](HARNESS_GUIDE.md#keeping-the-index-small)).
 - **Skill piccole e mirate:** meno contesto, meno passaggi inventati.
 - **Approvazione umana dei piani di test** prima di scrivere codice.
 - **Validazione Zod dei contratti** (`.passthrough()`) sui mock: una forma di risposta inventata fallisce subito.
